@@ -28,6 +28,8 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { CameraManager } from '../../engine/CameraManager';
 import { CanvasNode, GhostNode, CanvasFrame, NodeType, CanvasEdge, CanvasPageDesign } from '../../types';
 import { InkLayer } from '../ink/InkLayer';
+import { MathText } from '../common/MathText';
+import { safeStorage } from '../../lib/safeStorage';
 
 // 8 Elegant, Eye-Pleasing Card Accent Colors
 const CARD_PALETTE = [
@@ -71,6 +73,7 @@ export const SpatialCanvas: React.FC = () => {
     acceptGhost,
     dismissGhost,
     flashAnchorInReader,
+    navigateTo,
     runAgentSynthesis,
     inkStrokes,
     addInkStroke,
@@ -960,7 +963,7 @@ export const SpatialCanvas: React.FC = () => {
                   {/* LOD: show full content if not zoomed way out */}
                   {currentZoom >= 0.35 && (
                     <p className="text-xs text-slate-300 leading-relaxed font-sans line-clamp-4">
-                      {node.content}
+                      <MathText text={node.content} />
                     </p>
                   )}
 
@@ -972,6 +975,20 @@ export const SpatialCanvas: React.FC = () => {
                     </span>
 
                     <div className="flex items-center space-x-1.5">
+                      <button
+                        onClick={e => {
+                          e.stopPropagation();
+                          safeStorage.setItem(
+                            'synapse_pending_latex_snippet',
+                            `\\subsection{${node.title}}\n${node.content}`
+                          );
+                          navigateTo('latex');
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/30 font-mono text-[9px] font-bold transition"
+                        title="Send Card to Overleaf LaTeX Studio"
+                      >
+                        TeX
+                      </button>
                       {/* Card Color Picker Trigger */}
                       <div className="relative">
                         <button

@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
+    "@types/katex": "^0.16.8",
     "clsx": "^2.1.1",
+    "katex": "^0.19.1",
     "lucide-react": "^0.475.0",
     "mammoth": "^1.12.3",
     "pdfjs-dist": "^6.3.289",

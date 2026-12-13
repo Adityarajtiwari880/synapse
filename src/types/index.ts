@@ -247,7 +247,7 @@ export interface AppSettings {
   openaiApiKey: string;
   anthropicApiKey: string;
   ollamaEndpoint: string;
-  activeProvider: 'gemini' | 'openai' | 'anthropic' | 'ollama' | 'local-simulated';
+  activeProvider: 'pollinations-free' | 'gemini' | 'openai' | 'anthropic' | 'ollama' | 'local-simulated';
   enablePalmRejection: boolean;
   enableSoundEffects: boolean;
   autoProposeGhosts: boolean;
@@ -260,6 +260,7 @@ export type AppView =
   | 'auth'
   | 'dashboard'
   | 'workspace'
+  | 'latex'
   | 'library'
   | 'matrix'
   | 'admin'

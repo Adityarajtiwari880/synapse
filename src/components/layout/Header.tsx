@@ -137,6 +137,17 @@ export const Header: React.FC<HeaderProps> = ({
               Reading Board
             </button>
             <button
+              onClick={() => setActiveView('latex')}
+              title="LaTeX Studio — Overleaf-grade editor & live KaTeX compiler"
+              className={`px-2.5 sm:px-3 py-1 rounded-lg transition whitespace-nowrap ${
+                activeView === 'latex'
+                  ? 'bg-emerald-600 text-white shadow-apple-glow font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              LaTeX Studio
+            </button>
+            <button
               onClick={() => setActiveView('library')}
               title="My Files — Browse your uploaded documents"
               className={`px-2.5 sm:px-3 py-1 rounded-lg transition whitespace-nowrap ${

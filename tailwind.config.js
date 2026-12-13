@@ -8,8 +8,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'system-ui', 'sans-serif'],
-        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Courier New', 'monospace'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'system-ui', 'sans-serif'],
+        serif: ['"Newsreader"', '"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['"Instrument Serif"', '"Plus Jakarta Sans"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', '"SF Mono"', 'Menlo', 'Monaco', 'monospace'],
       },
       colors: {
         apple: {

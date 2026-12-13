@@ -5,46 +5,36 @@ import {
   Stethoscope,
   Briefcase,
   GraduationCap,
-  Scissors,
   Upload,
-  FileDown,
   Sparkles,
-  Users,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
   Plus,
   ArrowRight,
-  ChevronRight,
   Search,
-  Filter,
   UserPlus,
-  Lock,
   Sun,
   Moon,
-  Bookmark,
   FileText,
-  Building,
-  Sliders,
-  Maximize2,
-  Tablet,
-  Monitor,
-  Type,
-  Zap,
-  HelpCircle,
-  Download
+  Download,
+  Code2,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  FolderOpen,
+  X
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useAuth } from '../../context/AuthContext';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { InstallModal } from '../common/InstallModal';
-import { ProfessionalField, EnterpriseMatter, ProjectWorkflowMode } from '../../types';
+import { ProfessionalField, ProjectWorkflowMode } from '../../types';
 
 export const PersonalizedDashboard: React.FC = () => {
   const {
     matters,
-    activeMatter,
+    documents,
+    nodes,
     selectMatter,
+    selectDocument,
     createMatter,
     activeField,
     switchField,
@@ -52,10 +42,9 @@ export const PersonalizedDashboard: React.FC = () => {
     importDocument,
     appSettings,
     updateAppSettings,
-    setSqueezeMode
   } = useWorkspace();
 
-  const { currentUser, canAccessAdmin } = useAuth();
+  const { currentUser, canAccessAdmin, logout } = useAuth();
   const { isInstalled } = usePWAInstall();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -63,60 +52,49 @@ export const PersonalizedDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<'admin' | 'researcher' | 'reviewer'>('researcher');
   const [inviteSent, setInviteSent] = useState(false);
 
-  // New Matter Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newClient, setNewClient] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newWorkflowMode, setNewWorkflowMode] = useState<ProjectWorkflowMode>('ai_assistant');
-
-  // Upload Notification
   const [uploadToast, setUploadToast] = useState<string | null>(null);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const isLight = appSettings.theme === 'light';
+  const toggleTheme = () => updateAppSettings({ theme: isLight ? 'dark' : 'light' });
 
-  const toggleTheme = () => {
-    updateAppSettings({ theme: isLight ? 'dark' : 'light' });
-  };
-
-  const { logout } = useAuth();
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogoutFlow = () => {
-    setIsLoggingOut(true);
-    setTimeout(() => {
-      logout();
-      navigateTo('landing');
-      setIsLoggingOut(false);
-      setShowLogoutConfirm(false);
-    }, 2000);
-  };
+  const bg = isLight ? 'bg-[#f4f6fb]' : 'bg-[#07080d]';
+  const cardSurface = isLight
+    ? 'bg-white/95 border-slate-200/80 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.08)]'
+    : 'bg-white/[0.04] border-white/10 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.5)]';
+  const headingText = isLight ? 'text-slate-950' : 'text-white';
+  const subText = isLight ? 'text-slate-600' : 'text-slate-400';
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       importDocument(file);
-      setUploadToast(`Loaded "${file.name}"! Opening Reading Board...`);
+      setUploadToast(`Loaded "${file.name}" — opening Reading Board...`);
       setTimeout(() => {
         setUploadToast(null);
         navigateTo('workspace');
-      }, 1000);
+      }, 900);
     }
   };
 
-  const handleInvite = (e: React.FormEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (!inviteEmail.trim()) return;
-    setInviteSent(true);
-    setTimeout(() => {
-      setInviteSent(false);
-      setIsInviteModalOpen(false);
-      setInviteEmail('');
-    }, 1800);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      importDocument(file);
+      setUploadToast(`Loaded "${file.name}" — opening Reading Board...`);
+      setTimeout(() => {
+        setUploadToast(null);
+        navigateTo('workspace');
+      }, 900);
+    }
   };
 
   const handleCreateMatter = (e: React.FormEvent) => {
@@ -127,7 +105,7 @@ export const PersonalizedDashboard: React.FC = () => {
       client: newClient || 'Personal Research',
       field: activeField,
       workflowMode: newWorkflowMode,
-      description: newDesc || 'Visual workspace with PDF documents and connected notes.',
+      description: newDesc || 'Spatial reading, PDF annotations, and LaTeX synthesis.',
       documentCount: 1,
       nodeCount: 2,
       collaboratorCount: 1,
@@ -140,724 +118,492 @@ export const PersonalizedDashboard: React.FC = () => {
     setNewDesc('');
   };
 
-  // Plain-English Category Configuration Details
-  const getCategoryMeta = () => {
-    switch (activeField) {
-      case 'legal':
-        return {
-          title: 'Legal & Contracts Hub',
-          subtitle: 'Review agreements, audit indemnity clauses, and organize case evidence without paper clutter.',
-          icon: Scale,
-          color: 'text-amber-500',
-          bgAccent: 'from-amber-500/10 to-orange-500/5',
-          borderAccent: 'border-amber-500/30',
-          badgeText: 'Legal & Compliance Workspace',
-          quickActions: [
-            { label: '✂️ Snip Contract Clause', desc: 'Freeform or 1:1, 4:3, 16:9 ratios', action: () => navigateTo('workspace') },
-            { label: '⚡ Pinch Squeeze Highlights', desc: 'Fold pages to view key clauses', action: () => { setSqueezeMode('highlights'); navigateTo('workspace'); } },
-            { label: '📄 Export Summary Brief', desc: 'Download clean Word / Markdown memo', action: () => navigateTo('workspace') },
-          ],
-          keyStats: [
-            { label: 'Clauses Audited', value: '14 Clauses' },
-            { label: 'Evidence Links', value: '6 Backlinks' },
-          ]
-        };
-      case 'medical':
-        return {
-          title: 'Medical & Clinical Hub',
-          subtitle: 'Study clinical trial protocols, review medical journals, and synthesize adverse event data safely.',
-          icon: Stethoscope,
-          color: 'text-emerald-500',
-          bgAccent: 'from-emerald-500/10 to-teal-500/5',
-          borderAccent: 'border-emerald-500/30',
-          badgeText: 'Health & Clinical Workspace',
-          quickActions: [
-            { label: '✂️ Snip Trial Data / Charts', desc: 'Preserve figures & dosage tables', action: () => navigateTo('workspace') },
-            { label: '⚡ Squeeze Protocol Pages', desc: 'Hide filler & review treatment outcomes', action: () => { setSqueezeMode('highlights'); navigateTo('workspace'); } },
-            { label: '📊 Cohort Comparison Table', desc: 'Side-by-side study matrix', action: () => navigateTo('matrix') },
-          ],
-          keyStats: [
-            { label: 'Active Protocols', value: '3 Studies' },
-            { label: 'Data Privacy', value: '100% On-Device' },
-          ]
-        };
-      case 'business':
-        return {
-          title: 'Business & Finance Hub',
-          subtitle: 'Review company filings, financial disclosures, credit agreements, and due diligence dossiers.',
-          icon: Briefcase,
-          color: 'text-blue-500',
-          bgAccent: 'from-blue-500/10 to-indigo-500/5',
-          borderAccent: 'border-blue-500/30',
-          badgeText: 'Business & Due Diligence',
-          quickActions: [
-            { label: '✂️ Snip Financial Tables', desc: 'Crop balance sheets & footnotes', action: () => navigateTo('workspace') },
-            { label: '⚡ Squeeze Revenue Metrics', desc: 'Jump between annual reports', action: () => { setSqueezeMode('highlights'); navigateTo('workspace'); } },
-            { label: '📄 Export Investment Memo', desc: 'Share concise summary with partners', action: () => navigateTo('workspace') },
-          ],
-          keyStats: [
-            { label: 'Due Diligence Files', value: '8 Documents' },
-            { label: 'Covenants Checked', value: '4 Verified' },
-          ]
-        };
-      case 'academic':
-      default:
-        return {
-          title: 'Study & Literature Review Hub',
-          subtitle: 'Read research papers, annotate key formulas, and connect concepts in an infinite spatial mind map.',
-          icon: GraduationCap,
-          color: 'text-indigo-500',
-          bgAccent: 'from-indigo-500/10 to-purple-500/5',
-          borderAccent: 'border-indigo-500/30',
-          badgeText: 'Academic & Research Workspace',
-          quickActions: [
-            { label: '✂️ Snip Equations & Diagrams', desc: 'Exact quotes with two-way jump links', action: () => navigateTo('workspace') },
-            { label: '⚡ Pinch Squeeze Papers', desc: 'View abstract, theorems & conclusions', action: () => { setSqueezeMode('highlights'); navigateTo('workspace'); } },
-            { label: '📊 Literature Compare Table', desc: 'Cross-paper comparison matrix', action: () => navigateTo('matrix') },
-          ],
-          keyStats: [
-            { label: 'Papers Read', value: '32 Papers' },
-            { label: 'Citation Links', value: '100% Verifiable' },
-          ]
-        };
-    }
+  const handleInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim()) return;
+    setInviteSent(true);
+    setTimeout(() => {
+      setInviteSent(false);
+      setIsInviteModalOpen(false);
+      setInviteEmail('');
+    }, 1500);
   };
 
-  const meta = getCategoryMeta();
-  const CategoryIcon = meta.icon;
-
-  const filteredMatters = matters.filter(m => {
-    const matchesSearch =
+  const filteredMatters = matters.filter(
+    (m) =>
       m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.matterNumber.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch && m.field === activeField;
-  });
+      m.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const modes: Array<{ id: ProfessionalField; label: string; icon: any }> = [
+    { id: 'academic', label: 'Research', icon: GraduationCap },
+    { id: 'legal', label: 'Legal', icon: Scale },
+    { id: 'business', label: 'Business', icon: Briefcase },
+    { id: 'medical', label: 'Medical', icon: Stethoscope },
+  ];
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans transition-colors duration-150 ${
-      isLight ? 'bg-[#f4f6f9] text-slate-900' : 'bg-[#07080f] text-slate-100'
-    }`}>
-      {/* Hidden File Input for Document Upload */}
+    <div
+      className={`min-h-screen ${bg} flex flex-col font-sans overflow-x-hidden`}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+    >
       <input
-        type="file"
         ref={fileInputRef}
-        accept=".pdf,.docx,.doc,.txt,.md,.rtf,.png,.jpg,.jpeg,.webp,.gif,.svg,.json,.csv,.tsv"
-        onChange={handleFileUpload}
+        type="file"
+        accept=".pdf,.docx,.doc,.txt,.md,.csv,.json,image/*"
         className="hidden"
+        onChange={handleFileUpload}
       />
 
-      {/* TOP HEADER */}
-      <header className={`px-3 sm:px-6 py-3 border-b ios-glass flex items-center justify-between sticky top-0 z-30 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] ${
-        isLight ? 'border-slate-200' : 'border-white/10'
-      }`}>
-        <div className="flex items-center space-x-3 cursor-pointer shrink-0" onClick={() => navigateTo('landing')}>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-apple-glow shrink-0">
-            <Layers className="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className={`font-bold text-base tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                Synapse
-              </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30">
-                Dashboard
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Controls: Theme Toggle, Upload, Workspace, PWA Install */}
-        <div className="flex items-center space-x-1.5 sm:space-x-2 text-xs font-semibold shrink-0">
-          {/* Download / Install App Pill Button */}
-          {!isInstalled && (
-            <button
-              onClick={() => setIsInstallModalOpen(true)}
-              className="ios-glass-btn px-2.5 sm:px-3 py-1.5 text-cyan-400 hover:text-cyan-300 border-cyan-500/30 hover:border-cyan-500/60 flex items-center space-x-1.5 transition"
-              title="Download Synapse Web App for iPad, Mac, or PC"
-            >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden sm:inline">Install App</span>
-            </button>
-          )}
-
-          {/* Day / Night Mode Switcher Button */}
-          <button
-            onClick={toggleTheme}
-            className="ios-glass-btn px-2.5 sm:px-3 py-1.5 flex items-center space-x-1.5"
-            title={isLight ? 'Switch to Night Mode (Dark)' : 'Switch to Day Mode (Light)'}
-          >
-            {isLight ? <Moon className="w-4 h-4 text-indigo-600" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            <span>{isLight ? 'Day' : 'Night'}</span>
-          </button>
-
-          {/* Upload Any PDF / Word Doc Quick Button */}
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="ios-glass-btn px-2.5 sm:px-3 py-1.5 text-blue-500 flex items-center space-x-1.5"
-            title="Upload any PDF or Word document"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Upload PDF</span>
-          </button>
-
-          {/* Launch Core Spatial Studio */}
-          <button
-            onClick={() => navigateTo('workspace')}
-            className="ios-glass-btn-primary px-3.5 sm:px-4 py-1.5 flex items-center space-x-1.5 shadow-apple-glow"
-          >
-            <span>Reading Board</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Admin link only visible if user is admin */}
-          {canAccessAdmin && (
-            <button
-              onClick={() => navigateTo('admin')}
-              className="hidden md:inline-flex ios-glass-btn px-3 py-1.5 text-amber-500"
-            >
-              Admin
-            </button>
-          )}
-
-          {/* Logout Button */}
-          <button
-            onClick={() => setShowLogoutConfirm(true)}
-            className="ios-glass-btn px-3 py-1.5 text-red-500 hover:text-red-400"
-            title="Log Out"
-          >
-            <span>Log Out</span>
-          </button>
-        </div>
-      </header>
-
-      {/* LOGOUT CONFIRMATION MODAL */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-xl animate-in fade-in duration-200">
-          <div className={`p-7 rounded-3xl border shadow-2xl max-w-sm w-full mx-4 text-center ios-glass ${
-            isLight ? 'border-slate-200 text-slate-900' : 'border-white/15 text-white'
-          }`}>
-            <div className="w-14 h-14 rounded-2xl mx-auto mb-4 bg-red-500/10 border border-red-500/30 flex items-center justify-center shadow-apple-glow">
-              <Layers className="w-7 h-7 text-red-500" />
-            </div>
-            
-            {isLoggingOut ? (
-              <div className="space-y-2 animate-in fade-in duration-300">
-                <h3 className="text-xl font-bold">Logging Out...</h3>
-                <p className="text-xs text-slate-400">Please wait a moment.</p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <div>
-                  <h3 className="text-lg font-bold mb-1">Sign Out</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">Are you sure you want to sign out of your workspace?</p>
-                </div>
-                <div className="flex space-x-2.5">
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    className="flex-1 py-2.5 rounded-xl ios-glass-btn font-semibold text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleLogoutFlow}
-                    className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg transition"
-                  >
-                    Log Out
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Upload Toast */}
+      {/* Toast Notification */}
       {uploadToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold shadow-2xl backdrop-blur-md flex items-center space-x-2 animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-white" />
+        <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-blue-600 text-white text-xs font-bold shadow-apple-glow flex items-center space-x-2 animate-spring-in">
+          <CheckCircle2 className="w-4 h-4" />
           <span>{uploadToast}</span>
         </div>
       )}
 
-      {/* MAIN BODY */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
-
-        {/* 1. WELCOME HERO & 3 INTUITIVE ACTION CARDS */}
-        <div className="ios-glass-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* TOP NAVIGATION BAR */}
+      <header className="sticky top-0 z-40 ios-glass border-b px-4 sm:px-8 py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => navigateTo('landing')}
+              className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-apple-glow hover:scale-105 transition"
+              title="Back to Home"
+            >
+              <Layers className="w-5 h-5 text-white" />
+            </button>
             <div>
-              <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              <div className="flex items-center space-x-2">
+                <span className={`font-extrabold text-base tracking-tight ${headingText}`}>Synapse</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30">
+                  Dashboard
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2 flex-wrap justify-end">
+            {!isInstalled && (
+              <button
+                onClick={() => setIsInstallModalOpen(true)}
+                className="ios-glass-btn px-3 py-1.5 text-xs font-semibold text-cyan-500 hidden sm:flex items-center space-x-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Install App</span>
+              </button>
+            )}
+            <button
+              onClick={toggleTheme}
+              className="ios-glass-btn p-2 sm:px-3 sm:py-1.5 text-xs font-semibold flex items-center space-x-1.5"
+            >
+              {isLight ? <Moon className="w-3.5 h-3.5 text-indigo-500" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+              <span className="hidden sm:inline">{isLight ? 'Night' : 'Day'}</span>
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="ios-glass-btn px-3 py-1.5 text-xs font-semibold flex items-center space-x-1.5"
+            >
+              <Upload className="w-3.5 h-3.5 text-blue-500" />
+              <span className="hidden md:inline">Upload PDF</span>
+            </button>
+            <button
+              onClick={() => navigateTo('latex')}
+              className="ios-glass-btn px-3 py-1.5 text-xs font-semibold flex items-center space-x-1.5 text-indigo-500"
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">LaTeX Studio</span>
+            </button>
+            <button
+              onClick={() => navigateTo('workspace')}
+              className="ios-glass-btn-primary px-4 py-1.5 text-xs font-bold flex items-center space-x-1.5 shadow-apple-glow"
+            >
+              <span>Reading Board</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            {canAccessAdmin && (
+              <button
+                onClick={() => navigateTo('admin')}
+                className="ios-glass-btn px-3 py-1.5 text-xs font-semibold hidden md:inline-flex"
+              >
+                Admin
+              </button>
+            )}
+            {currentUser && (
+              <button
+                onClick={() => setShowLogoutConfirm(true)}
+                className="ios-glass-btn px-3 py-1.5 text-xs font-semibold text-rose-500"
+              >
+                Log Out
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN CONTENT */}
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8 flex-1">
+        {/* WELCOME & WORKSPACE OVERVIEW CARD */}
+        <section className={`animate-fade-up p-6 sm:p-8 rounded-3xl border backdrop-blur-2xl ${cardSurface}`}>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="flex items-center space-x-2 text-xs font-bold text-blue-500 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Personal Command Center</span>
+              </div>
+              <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${headingText}`}>
                 Welcome back, {currentUser?.name?.split(' ')[0] || 'Researcher'} 👋
               </h1>
-              <p className={`text-xs sm:text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                What would you like to read, review, or study today?
+              <p className={`text-xs sm:text-sm ${subText}`}>
+                Choose your trained AI mode and jump straight into reading, snipping, or Overleaf LaTeX writing.
               </p>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex items-center space-x-1.5 p-1 rounded-2xl bg-black/10 dark:bg-black/40 border border-black/10 dark:border-white/10 text-xs">
-              <button
-                onClick={() => switchField('legal')}
-                className={`px-3 py-1.5 rounded-xl transition flex items-center space-x-1.5 font-semibold ${
-                  activeField === 'legal' ? 'bg-blue-600 text-white shadow-apple-glow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Scale className="w-3.5 h-3.5" />
-                <span>Legal</span>
-              </button>
-              <button
-                onClick={() => switchField('academic')}
-                className={`px-3 py-1.5 rounded-xl transition flex items-center space-x-1.5 font-semibold ${
-                  activeField === 'academic' ? 'bg-blue-600 text-white shadow-apple-glow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>Research</span>
-              </button>
-              <button
-                onClick={() => switchField('business')}
-                className={`px-3 py-1.5 rounded-xl transition flex items-center space-x-1.5 font-semibold ${
-                  activeField === 'business' ? 'bg-blue-600 text-white shadow-apple-glow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Briefcase className="w-3.5 h-3.5" />
-                <span>Business</span>
-              </button>
-              <button
-                onClick={() => switchField('medical')}
-                className={`px-3 py-1.5 rounded-xl transition flex items-center space-x-1.5 font-semibold ${
-                  activeField === 'medical' ? 'bg-blue-600 text-white shadow-apple-glow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Stethoscope className="w-3.5 h-3.5" />
-                <span>Medical</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 3 Prominent Quick Action Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-            {/* Action 1: Upload Document */}
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className="ios-glass-card p-5 cursor-pointer group flex flex-col justify-between space-y-3"
-            >
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                  <Upload className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className={`text-sm font-bold group-hover:text-blue-500 transition ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Upload Document
-                  </h3>
-                  <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    Open PDF, Word (.docx), or text files
-                  </p>
-                </div>
-              </div>
-              <span className="text-xs font-semibold text-blue-500 flex items-center space-x-1 pt-1">
-                <span>Select file</span>
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
-              </span>
-            </div>
-
-            {/* Action 2: Open Reading Board */}
-            <div
-              onClick={() => navigateTo('workspace')}
-              className="ios-glass-card p-5 cursor-pointer group flex flex-col justify-between space-y-3"
-            >
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className={`text-sm font-bold group-hover:text-indigo-500 transition ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Open Reading Board
-                  </h3>
-                  <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    View documents and notes side-by-side
-                  </p>
-                </div>
-              </div>
-              <span className="text-xs font-semibold text-indigo-500 flex items-center space-x-1 pt-1">
-                <span>Start reading</span>
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
-              </span>
-            </div>
-
-            {/* Action 3: New Project Folder */}
-            <div
-              onClick={() => setIsCreateModalOpen(true)}
-              className="ios-glass-card p-5 cursor-pointer group flex flex-col justify-between space-y-3"
-            >
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                  <Plus className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className={`text-sm font-bold group-hover:text-emerald-500 transition ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    New Project
-                  </h3>
-                  <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    Create an organized workspace folder
-                  </p>
-                </div>
-              </div>
-              <span className="text-xs font-semibold text-emerald-500 flex items-center space-x-1 pt-1">
-                <span>Create folder</span>
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. YOUR DOCUMENTS & PROJECTS SECTION */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-black/5 dark:border-white/10">
-            <div className="flex items-center space-x-3">
-              <div className="relative w-full sm:w-80">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  placeholder="Search your documents or projects..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className={`w-full pl-10 pr-3 py-2.5 text-xs rounded-xl border focus:outline-none transition ${
-                    isLight
-                      ? 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                      : 'bg-black/40 border-white/15 text-white placeholder-slate-500'
-                  }`}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => setIsInviteModalOpen(true)}
-                className="ios-glass-btn px-3 py-2 text-xs font-semibold flex items-center space-x-1.5"
-              >
-                <UserPlus className="w-3.5 h-3.5 text-blue-500" />
-                <span>Invite Teammate</span>
-              </button>
-
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="ios-glass-btn-primary px-4 py-2 text-xs font-bold shadow-apple-glow flex items-center space-x-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                <span>New Project</span>
-              </button>
-            </div>
-          </div>
-
-          {/* PROJECTS GRID */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredMatters.map(matter => (
-              <div
-                key={matter.id}
-                className="ios-glass-card p-6 flex flex-col justify-between group"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <span className="p-1 rounded-md bg-blue-500/10 text-blue-500">
-                        <CategoryIcon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="text-[11px] font-mono font-semibold text-blue-500">{matter.matterNumber}</span>
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                        {matter.status}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 flex items-center space-x-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{matter.lastModified}</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className={`text-base font-bold group-hover:text-blue-500 transition ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                      {matter.title}
-                    </h3>
-                    <div className="text-xs text-slate-500 font-medium mt-0.5 flex items-center space-x-1.5">
-                      <Building className="w-3 h-3" />
-                      <span>{matter.client}</span>
-                    </div>
-                  </div>
-
-                  <p className={`text-xs leading-relaxed line-clamp-2 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-                    {matter.description}
-                  </p>
-                </div>
-
-                <div className="pt-4 mt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-                  <div className="flex items-center space-x-4 text-xs text-slate-400">
-                    <span className="flex items-center space-x-1">
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{matter.documentCount} docs</span>
-                    </span>
-                    <span className="flex items-center space-x-1">
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{matter.nodeCount} notes</span>
-                    </span>
-                  </div>
-
+            {/* Domain Mode Segmented Pill */}
+            <div className={`inline-flex flex-wrap p-1 rounded-2xl border ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-black/40 border-white/10'}`}>
+              {modes.map((m) => {
+                const Icon = m.icon;
+                const active = activeField === m.id;
+                return (
                   <button
-                    onClick={() => selectMatter(matter.id)}
-                    className="ios-glass-btn-primary text-xs font-bold px-4 py-2 flex items-center space-x-1 shadow-apple-glow"
+                    key={m.id}
+                    onClick={() => switchField(m.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition ${
+                      active
+                        ? 'bg-blue-600 text-white shadow-apple-glow'
+                        : `${subText} hover:text-blue-500`
+                    }`}
                   >
-                    <span>Open in Board</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{m.label}</span>
                   </button>
-                </div>
-              </div>
-            ))}
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        {/* 5. QUICK DRAG-AND-DROP PDF ZONE */}
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          className={`p-6 sm:p-8 rounded-3xl border-2 border-dashed transition cursor-pointer text-center space-y-2 group ${
-            isLight
-              ? 'bg-blue-50/50 hover:bg-blue-50 border-blue-200 hover:border-blue-400'
-              : 'bg-white/[0.02] hover:bg-white/[0.04] border-white/15 hover:border-blue-500/50'
-          }`}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center mx-auto group-hover:scale-110 transition">
-            <Upload className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className={`text-sm font-bold ${isLight ? 'text-slate-800' : 'text-white'}`}>
-              Upload Any PDF, Word Document, or Text File to Begin
-            </h4>
-            <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              Drag & drop your PDF, .docx agreement, research paper, or notes here, or click to browse.
-            </p>
-          </div>
-        </div>
-      </main>
-
-      {/* TEAM COLLABORATION MODAL */}
-      {isInviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-          <div className={`border rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0e101a] border-white/15 text-white'
-          }`}>
-            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
-              <div className="flex items-center space-x-2">
-                <UserPlus className="w-5 h-5 text-blue-500" />
-                <h3 className="font-bold text-base">Invite Teammate / Add Admin</h3>
+          {/* 4 Action Launcher Tiles */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-7">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className={`p-5 rounded-2xl border text-left transition-all hover:-translate-y-0.5 group ${
+                isLight ? 'bg-slate-50/80 border-slate-200 hover:border-blue-400' : 'bg-white/[0.03] border-white/10 hover:border-blue-500/50'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                <Upload className="w-5 h-5" />
               </div>
-              <button
-                onClick={() => setIsInviteModalOpen(false)}
-                className="text-slate-400 hover:text-white text-xs"
-              >
-                Cancel
-              </button>
+              <div className={`text-sm font-bold ${headingText}`}>Upload Document</div>
+              <div className={`text-xs mt-1 ${subText}`}>PDF, Word (.docx), Markdown, or text</div>
+              <div className="mt-3 text-xs font-bold text-blue-500 flex items-center space-x-1">
+                <span>Browse file</span>
+                <ArrowRight className="w-3 h-3" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => navigateTo('workspace')}
+              className={`p-5 rounded-2xl border text-left transition-all hover:-translate-y-0.5 group ${
+                isLight ? 'bg-slate-50/80 border-slate-200 hover:border-indigo-400' : 'bg-white/[0.03] border-white/10 hover:border-indigo-500/50'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className={`text-sm font-bold ${headingText}`}>Open Reading Board</div>
+              <div className={`text-xs mt-1 ${subText}`}>Side-by-side reader, snipping &amp; canvas</div>
+              <div className="mt-3 text-xs font-bold text-indigo-500 flex items-center space-x-1">
+                <span>{nodes.length} active notes</span>
+                <ArrowRight className="w-3 h-3" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => navigateTo('latex')}
+              className={`p-5 rounded-2xl border text-left transition-all hover:-translate-y-0.5 group ${
+                isLight ? 'bg-slate-50/80 border-slate-200 hover:border-purple-400' : 'bg-white/[0.03] border-white/10 hover:border-purple-500/50'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                <Code2 className="w-5 h-5" />
+              </div>
+              <div className={`text-sm font-bold ${headingText}`}>Overleaf LaTeX Studio</div>
+              <div className={`text-xs mt-1 ${subText}`}>Write .tex, BibTeX &amp; live KaTeX preview</div>
+              <div className="mt-3 text-xs font-bold text-purple-500 flex items-center space-x-1">
+                <span>Open compiler</span>
+                <ArrowRight className="w-3 h-3" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className={`p-5 rounded-2xl border text-left transition-all hover:-translate-y-0.5 group ${
+                isLight ? 'bg-slate-50/80 border-slate-200 hover:border-emerald-400' : 'bg-white/[0.03] border-white/10 hover:border-emerald-500/50'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                <Plus className="w-5 h-5" />
+              </div>
+              <div className={`text-sm font-bold ${headingText}`}>New Project Folder</div>
+              <div className={`text-xs mt-1 ${subText}`}>Organize PDFs, cards &amp; AI workflows</div>
+              <div className="mt-3 text-xs font-bold text-emerald-500 flex items-center space-x-1">
+                <span>Create project</span>
+                <ArrowRight className="w-3 h-3" />
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* SEARCH + TEAM ACTIONS BAR */}
+        <section className="animate-fade-up-delay-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search projects or documents..."
+              className="w-full pl-10 pr-4 py-2.5 text-xs ios-glass-input outline-none"
+            />
+          </div>
+          <div className="flex items-center space-x-2.5">
+            <button
+              onClick={() => navigateTo('matrix')}
+              className="ios-glass-btn px-3.5 py-2 text-xs font-semibold"
+            >
+              Compare Matrix
+            </button>
+            <button
+              onClick={() => setIsInviteModalOpen(true)}
+              className="ios-glass-btn px-3.5 py-2 text-xs font-semibold flex items-center space-x-1.5"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-blue-500" />
+              <span>Invite Teammate</span>
+            </button>
+          </div>
+        </section>
+
+        {/* PROJECTS & RECENT DOCUMENTS */}
+        <section className="animate-fade-up-delay-2 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left 2 cols: Projects */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className={`text-sm font-extrabold uppercase tracking-wider ${headingText}`}>
+                Your Workspaces ({filteredMatters.length})
+              </h2>
             </div>
 
-            <p className="text-xs text-slate-400">
-              Invite colleagues to read documents together, create visual notes, and organize research in real time.
-            </p>
-
-            {inviteSent ? (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs flex items-center space-x-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Invitation link sent to {inviteEmail}!</span>
+            {filteredMatters.length === 0 ? (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className={`p-10 rounded-3xl border-2 border-dashed text-center cursor-pointer transition hover:border-blue-500/60 ${
+                  isLight ? 'border-blue-300/60 bg-blue-50/40' : 'border-blue-500/30 bg-blue-500/5'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center mx-auto mb-3">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <h3 className={`text-sm font-bold ${headingText}`}>
+                  Drop any PDF, Word Document, or Research Paper here
+                </h3>
+                <p className={`text-xs mt-1 ${subText}`}>
+                  Or click to browse files — Synapse automatically extracts text, equations, and AI insights.
+                </p>
               </div>
             ) : (
-              <form onSubmit={handleInvite} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-medium mb-1">Teammate Email</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="partner@company.com or researcher@university.edu"
-                    value={inviteEmail}
-                    onChange={e => setInviteEmail(e.target.value)}
-                    className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-blue-500 ${
-                      isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-black/40 border-white/15 text-white'
-                    }`}
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {filteredMatters.map((matter) => (
+                  <div
+                    key={matter.id}
+                    onClick={() => selectMatter(matter.id)}
+                    className={`p-5 rounded-2xl border cursor-pointer transition-all hover:-translate-y-0.5 ${cardSurface}`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-500">
+                        {matter.field}
+                      </span>
+                      <span className={`text-[11px] flex items-center space-x-1 ${subText}`}>
+                        <Clock className="w-3 h-3" />
+                        <span>{matter.lastModified || 'Active'}</span>
+                      </span>
+                    </div>
+                    <h3 className={`text-sm font-bold truncate ${headingText}`}>{matter.title}</h3>
+                    <p className={`text-xs mt-1 line-clamp-2 ${subText}`}>{matter.description}</p>
+                    <div className={`mt-4 pt-3 border-t flex items-center justify-between text-[11px] font-semibold ${isLight ? 'border-slate-100 text-slate-600' : 'border-white/10 text-slate-400'}`}>
+                      <span>{matter.documentCount} docs · {matter.nodeCount} cards</span>
+                      <span className="text-blue-500 flex items-center space-x-1">
+                        <span>Open</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-                <div>
-                  <label className="block text-xs font-medium mb-1">Permissions</label>
-                  <select
-                    value={inviteRole}
-                    onChange={e => setInviteRole(e.target.value as any)}
-                    className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-blue-500 ${
-                      isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-black/40 border-white/15 text-white'
-                    }`}
-                  >
-                    <option value="researcher">Editor (Can crop, annotate, ink, connect cards)</option>
-                    <option value="admin">Team Admin (Can invite members, manage permissions)</option>
-                    <option value="reviewer">Reviewer (Read-only comments & citations)</option>
-                  </select>
+          {/* Right col: Quick Documents & Ready Templates */}
+          <div className="space-y-4">
+            <h2 className={`text-sm font-extrabold uppercase tracking-wider ${headingText}`}>
+              Quick Launch &amp; Files
+            </h2>
+            <div className={`p-5 rounded-2xl border space-y-3 ${cardSurface}`}>
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-bold ${headingText}`}>Loaded Documents</span>
+                <span className="text-[11px] font-mono text-blue-500">{documents.length}</span>
+              </div>
+              {documents.length === 0 ? (
+                <div className={`text-xs py-4 text-center ${subText}`}>
+                  Sample paper <strong className={headingText}>Attention Is All You Need</strong> is ready on the Reading Board.
                 </div>
+              ) : (
+                <div className="space-y-2">
+                  {documents.slice(0, 4).map((doc) => (
+                    <button
+                      key={doc.id}
+                      onClick={() => {
+                        selectDocument(doc.id);
+                        navigateTo('workspace');
+                      }}
+                      className={`w-full p-2.5 rounded-xl border text-left flex items-center space-x-2.5 text-xs transition ${
+                        isLight ? 'bg-slate-50 border-slate-200 hover:bg-blue-50' : 'bg-white/5 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      <FileText className="w-4 h-4 text-blue-500 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className={`font-semibold truncate ${headingText}`}>{doc.title}</div>
+                        <div className={`text-[10px] ${subText}`}>{doc.pages} pages</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
 
-                <div className="pt-2 flex justify-end space-x-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsInviteModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-black/10 dark:border-white/10 text-xs text-slate-400 hover:text-white"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-apple-glow"
-                  >
-                    Send Invitation
-                  </button>
-                </div>
+              <div className={`pt-3 border-t space-y-2 ${isLight ? 'border-slate-200' : 'border-white/10'}`}>
+                <button
+                  onClick={() => navigateTo('library')}
+                  className="w-full py-2 rounded-xl text-xs font-semibold ios-glass-btn flex items-center justify-center space-x-1.5"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-blue-500" />
+                  <span>Open Full File Library</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* CREATE PROJECT MODAL */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className={`max-w-md w-full rounded-3xl border p-6 space-y-4 animate-spring-in ${cardSurface}`}>
+            <div className="flex items-center justify-between">
+              <h3 className={`text-base font-extrabold ${headingText}`}>New Workspace Project</h3>
+              <button onClick={() => setIsCreateModalOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateMatter} className="space-y-3">
+              <div>
+                <label className={`text-xs font-bold block mb-1 ${subText}`}>Project Title</label>
+                <input
+                  type="text"
+                  required
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="e.g., Transformer Attention Survey"
+                  className="w-full px-3.5 py-2.5 text-xs ios-glass-input outline-none"
+                />
+              </div>
+              <div>
+                <label className={`text-xs font-bold block mb-1 ${subText}`}>Category / Client</label>
+                <input
+                  type="text"
+                  value={newClient}
+                  onChange={(e) => setNewClient(e.target.value)}
+                  placeholder="e.g., CS Research / Personal"
+                  className="w-full px-3.5 py-2.5 text-xs ios-glass-input outline-none"
+                />
+              </div>
+              <div>
+                <label className={`text-xs font-bold block mb-1 ${subText}`}>Description</label>
+                <textarea
+                  rows={2}
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  placeholder="Brief goal of this workspace..."
+                  className="w-full px-3.5 py-2.5 text-xs ios-glass-input outline-none resize-none"
+                />
+              </div>
+              <button type="submit" className="w-full py-2.5 ios-glass-btn-primary text-xs font-bold">
+                Create &amp; Launch Workspace
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* INVITE MODAL */}
+      {isInviteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className={`max-w-sm w-full rounded-3xl border p-6 space-y-4 animate-spring-in ${cardSurface}`}>
+            <div className="flex items-center justify-between">
+              <h3 className={`text-base font-extrabold ${headingText}`}>Invite Collaborator</h3>
+              <button onClick={() => setIsInviteModalOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {inviteSent ? (
+              <div className="py-6 text-center space-y-2">
+                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
+                <p className={`text-xs font-bold ${headingText}`}>Invitation sent to {inviteEmail}!</p>
+              </div>
+            ) : (
+              <form onSubmit={handleInvite} className="space-y-3">
+                <input
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="teammate@university.edu"
+                  className="w-full px-3.5 py-2.5 text-xs ios-glass-input outline-none"
+                />
+                <button type="submit" className="w-full py-2.5 ios-glass-btn-primary text-xs font-bold">
+                  Send Invite Link
+                </button>
               </form>
             )}
           </div>
         </div>
       )}
 
-      {/* CREATE NEW PROJECT MODAL */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-          <div className={`border rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0e101a] border-white/15 text-white'
-          }`}>
-            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
-              <div className="flex items-center space-x-2">
-                <CategoryIcon className="w-5 h-5 text-blue-500" />
-                <h3 className="font-bold text-base">New {activeField.toUpperCase()} Project</h3>
-              </div>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-400 hover:text-white text-xs"
-              >
+      {/* LOGOUT CONFIRM */}
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className={`max-w-sm w-full rounded-3xl border p-6 space-y-4 animate-spring-in ${cardSurface}`}>
+            <h3 className={`text-base font-extrabold ${headingText}`}>Sign Out?</h3>
+            <p className={`text-xs ${subText}`}>Your local documents and notes remain saved on this device.</p>
+            <div className="flex space-x-2">
+              <button onClick={() => setShowLogoutConfirm(false)} className="flex-1 py-2.5 ios-glass-btn text-xs font-semibold">
                 Cancel
               </button>
+              <button
+                onClick={() => {
+                  logout();
+                  setShowLogoutConfirm(false);
+                  navigateTo('landing');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
+              >
+                Sign Out
+              </button>
             </div>
-
-            <form onSubmit={handleCreateMatter} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium mb-1">Project Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder={`e.g. ${activeField === 'legal' ? 'Agreement & Clause Audit' : 'Paper Review & Meta-Analysis'}`}
-                  value={newTitle}
-                  onChange={e => setNewTitle(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-blue-500 ${
-                    isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-black/40 border-white/15 text-white'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium mb-1">Organization or Client</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Acme Corp or Stanford Lab"
-                  value={newClient}
-                  onChange={e => setNewClient(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-blue-500 ${
-                    isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-black/40 border-white/15 text-white'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium mb-1">What is this project about?</label>
-                <textarea
-                  rows={3}
-                  placeholder="Describe your research goals or what you want to extract..."
-                  value={newDesc}
-                  onChange={e => setNewDesc(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-blue-500 ${
-                    isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-black/40 border-white/15 text-white'
-                  }`}
-                />
-              </div>
-
-              {/* Workflow Mode Selector */}
-              <div>
-                <label className={`block text-xs font-semibold mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-                  How do you want to work?
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setNewWorkflowMode('manual')}
-                    className={`p-3.5 rounded-2xl border text-left transition ${
-                      newWorkflowMode === 'manual'
-                        ? 'border-slate-500 bg-slate-700/20 ring-2 ring-slate-500/40'
-                        : isLight
-                          ? 'border-slate-200 bg-slate-50 hover:border-slate-400'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/25'
-                    }`}
-                  >
-                    <div className="text-xl mb-1">✍️</div>
-                    <div className={`text-xs font-bold mb-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>Manual Studio</div>
-                    <div className={`text-[10px] leading-snug ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                      Full control. You crop, connect, and annotate everything yourself.
-                    </div>
-                    {newWorkflowMode === 'manual' && (
-                      <div className="mt-2 text-[10px] font-semibold text-slate-400 flex items-center space-x-1">
-                        <CheckCircle2 className="w-3 h-3 text-slate-400" />
-                        <span>Selected</span>
-                      </div>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setNewWorkflowMode('ai_assistant')}
-                    className={`p-3.5 rounded-2xl border text-left transition ${
-                      newWorkflowMode === 'ai_assistant'
-                        ? 'border-purple-500 bg-purple-500/10 ring-2 ring-purple-500/30'
-                        : isLight
-                          ? 'border-slate-200 bg-slate-50 hover:border-purple-400'
-                          : 'border-white/10 bg-white/[0.03] hover:border-purple-500/40'
-                    }`}
-                  >
-                    <div className="text-xl mb-1">✨</div>
-                    <div className={`text-xs font-bold mb-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>AI Co-Pilot</div>
-                    <div className={`text-[10px] leading-snug ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                      Grounded AI reads your document and suggests insights, summaries, and citations instantly.
-                    </div>
-                    {newWorkflowMode === 'ai_assistant' && (
-                      <div className="mt-2 text-[10px] font-semibold text-purple-400 flex items-center space-x-1">
-                        <CheckCircle2 className="w-3 h-3 text-purple-400" />
-                        <span>Selected</span>
-                      </div>
-                    )}
-                  </button>
-                </div>
-                <p className={`text-[10px] mt-1.5 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
-                  You can switch modes anytime from Quick Settings.
-                </p>
-              </div>
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-black/10 dark:border-white/10 text-xs text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-apple-glow"
-                >
-                  Create &amp; Open Board
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
 
-      {/* PWA Download / Install Modal */}
       <InstallModal isOpen={isInstallModalOpen} onClose={() => setIsInstallModalOpen(false)} />
     </div>
   );

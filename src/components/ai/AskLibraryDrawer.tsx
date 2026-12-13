@@ -32,7 +32,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export const AskLibraryDrawer: React.FC<AskLibraryDrawerProps> = ({ isOpen, onClose }) => {
-  const { addNode, addAuditLog, flashAnchorInReader, selectedDoc, appSettings } = useWorkspace();
+  const { addNode, addAuditLog, flashAnchorInReader, selectedDoc, appSettings, activeField } = useWorkspace();
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [inputPrompt, setInputPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -61,7 +61,9 @@ export const AskLibraryDrawer: React.FC<AskLibraryDrawerProps> = ({ isOpen, onCl
       const result = await queryDocumentGrounded(queryToRun, selectedDoc, messages, {
         apiKey: appSettings.geminiApiKey,
         provider: appSettings.activeProvider,
-        endpoint: appSettings.ollamaEndpoint
+        endpoint: appSettings.ollamaEndpoint,
+        field: activeField,
+        tone: appSettings.aiTone
       });
 
       const assistantMsg: ChatMessage = {
@@ -104,7 +106,9 @@ export const AskLibraryDrawer: React.FC<AskLibraryDrawerProps> = ({ isOpen, onCl
     try {
       const analysis = await analyzeDocumentGrounded(selectedDoc, {
         apiKey: appSettings.geminiApiKey,
-        provider: appSettings.activeProvider
+        provider: appSettings.activeProvider,
+        field: activeField,
+        tone: appSettings.aiTone
       });
 
       const assistantMsg: ChatMessage = {

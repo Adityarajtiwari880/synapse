@@ -5,6 +5,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import 'katex/dist/katex.min.css';
 import './index.css';
 
 // Register PWA Service Worker for downloadable web app capabilities

@@ -11,7 +11,7 @@ body {
   padding: 0;
   overflow: hidden;
   background: radial-gradient(circle at 50% 8%, #161722 0%, #090a0f 100%);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -75,14 +75,14 @@ html.light .text-slate-400 {
   color: #64748b;
 }
 
-/* Preserve bright white text on solid buttons, badges & active primary pills */
+/* Preserve bright white text on solid buttons, badges & active primary pills (excluding gradient text) */
 html.light .bg-blue-600,
 html.light .bg-blue-500,
 html.light .bg-indigo-600,
 html.light .bg-indigo-500,
 html.light .bg-rose-600,
 html.light .bg-emerald-600,
-html.light [class*="bg-gradient-to"],
+html.light [class*="bg-gradient-to"]:not(.bg-clip-text):not(.text-transparent),
 html.light button.bg-blue-600,
 html.light button[class*="from-blue"] {
   color: #ffffff !important;
@@ -602,6 +602,105 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ==========================================================================
+   SYNAPSE PROFESSIONAL MOTION & ANIMATION SYSTEM
+   ========================================================================== */
+
+@keyframes synapseFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes synapseFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes synapseGradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes synapseShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes synapseSpringIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translate3d(0, 8px, 0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.015) translate3d(0, -1px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.animate-fade-up-delay-3 {
+  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.animate-float-slow {
+  animation: synapseFloatSlow 6s ease-in-out infinite;
+}
+
+.animate-spring-in {
+  animation: synapseSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-gradient-text {
+  background-size: 200% 200%;
+  animation: synapseGradientShift 7s ease infinite;
+}
+
+/* Academic Paper / Overleaf Preview Typography */
+.latex-paper-page {
+  font-family: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  line-height: 1.65;
+  color: #111827;
+}
+
+.latex-paper-page h1,
+.latex-paper-page h2,
+.latex-paper-page h3 {
+  font-family: "Newsreader", Georgia, serif;
 }
 
 

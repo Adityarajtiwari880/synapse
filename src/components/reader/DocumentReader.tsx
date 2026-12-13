@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { InkLayer } from '../ink/InkLayer';
+import { MathText } from '../common/MathText';
 import { LineBoundingBox, PdfColorFilter } from '../../types';
 
 interface SectionParagraph {
@@ -340,9 +341,24 @@ export const DocumentReader: React.FC = () => {
         }
       }
 
-      // Collect text under the cropped area from parsed page lines
+      // Collect text under the cropped area from parsed page lineBoxes or lines
       const activePage = selectedDoc.parsedPdf?.pages.find(p => p.pageNumber === activePageNumber) || selectedDoc.parsedPdf?.pages[0];
-      if (activePage?.lines && activePage.lines.length > 0) {
+      if (activePage?.lineBoxes && activePage.lineBoxes.length > 0 && activeImg) {
+        const imgRect = activeImg.getBoundingClientRect();
+        const containerRect = containerRef.current?.getBoundingClientRect();
+        if (containerRect && imgRect.height > 0 && imgRect.width > 0) {
+          const topPct = (((Math.min(snipStart.y, snipCurrent.y) + containerRect.top) - imgRect.top) / imgRect.height) * 100;
+          const bottomPct = (((Math.max(snipStart.y, snipCurrent.y) + containerRect.top) - imgRect.top) / imgRect.height) * 100;
+          const matchingLines = activePage.lineBoxes
+            .filter(b => b.topPercent + b.heightPercent >= topPct && b.topPercent <= bottomPct)
+            .map(b => b.text.trim())
+            .filter(Boolean);
+          if (matchingLines.length > 0) {
+            extractedText = matchingLines.join(' ');
+          }
+        }
+      }
+      if (!extractedText && activePage?.lines && activePage.lines.length > 0) {
         extractedText = activePage.lines.slice(0, 3).join(' ');
       }
 
@@ -1301,7 +1317,13 @@ export const DocumentReader: React.FC = () => {
                 }`}
               >
                 {/* Page Badge */}
-                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 text-white text-[10px] font-mono z-20 backdrop-blur-md border border-white/15 shadow">
+                <div
+                  className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold z-20 backdrop-blur-md border shadow ${
+                    appSettings.theme === 'light'
+                      ? 'bg-white/95 text-slate-800 border-slate-200'
+                      : 'bg-slate-950/90 text-slate-100 border-white/15'
+                  }`}
+                >
                   Page {page.pageNumber} of {selectedDoc.parsedPdf!.totalPages}
                 </div>
 
@@ -1538,7 +1560,7 @@ export const DocumentReader: React.FC = () => {
                         key={lIdx}
                         className="relative group p-1 hover:bg-blue-500/10 rounded flex items-center justify-between"
                       >
-                        <p className="flex-1 select-text">{line}</p>
+                        <p className="flex-1 select-text"><MathText text={line} /></p>
                         {readerInteractionMode === 'edit' && (
                           <div className="hidden group-hover:flex items-center space-x-1 shrink-0 ml-2">
                             <button
@@ -1676,8 +1698,18 @@ export const DocumentReader: React.FC = () => {
                     )}
                   </div>
 
-                  <p className={`select-text text-sm leading-relaxed ${p.isHighlight ? 'text-amber-100 dark:text-amber-100 font-medium' : 'text-slate-300 dark:text-slate-200'}`}>
-                    {p.text}
+                  <p
+                    className={`select-text text-sm leading-relaxed ${
+                      appSettings.theme === 'light'
+                        ? p.isHighlight
+                          ? 'text-slate-900 font-medium'
+                          : 'text-slate-800'
+                        : p.isHighlight
+                        ? 'text-amber-100 font-medium'
+                        : 'text-slate-200'
+                    }`}
+                  >
+                    <MathText text={p.text} />
                   </p>
 
                   {p.isHighlight && (

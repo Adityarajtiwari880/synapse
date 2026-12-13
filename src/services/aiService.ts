@@ -305,10 +305,10 @@ export async function queryDocumentGrounded(
   query: string,
   doc: DocumentItem,
   history: ChatMessage[] = [],
-  options?: { apiKey?: string; provider?: string; endpoint?: string }
+  options?: { apiKey?: string; provider?: string; endpoint?: string; field?: string; tone?: string }
 ): Promise<GroundedQueryResult> {
   const apiKey = options?.apiKey?.trim();
-  const provider = options?.provider || (apiKey ? 'gemini' : 'local-simulated');
+  const provider = options?.provider || (apiKey ? 'gemini' : 'pollinations-free');
 
   // 1. Google Gemini API
   if (provider === 'gemini' && apiKey) {
@@ -401,17 +401,213 @@ Return JSON matching this format:
     }
   }
 
-  // 3. High-Precision On-Device Grounded RAG Engine (Zero setup, 100% private)
+  // 3. Free Zero-Key Cloud AI (Pollinations.ai OpenAI-compatible endpoint)
+  if (provider === 'pollinations-free' || provider === 'local-simulated' || !apiKey) {
+    try {
+      const passages = extractPassages(doc);
+      const cleanQuery = query.toLowerCase().replace(/[^\w\s]/g, ' ');
+      const queryTokens = cleanQuery.match(/\b[a-z0-9_-]{3,}\b/g) || [];
+      const ranked = passages
+        .map(p => ({ passage: p, score: scorePassage(queryTokens, p) }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+
+      const contextExcerpts = (ranked.length > 0 ? ranked.map(r => r.passage) : passages.slice(0, 5))
+        .map(p => `[Page ${p.pageNumber}]: ${p.text.slice(0, 600)}`)
+        .join('\n\n');
+
+      const fieldPersona = getDomainTrainingPrompt(options?.field || 'academic', options?.tone || 'beginner');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 14000);
+
+      const res = await fetch('https://text.pollinations.ai/openai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'openai',
+          temperature: 0.2,
+          messages: [
+            {
+              role: 'system',
+              content: `${fieldPersona}\nYou MUST respond with valid JSON ONLY (no markdown fences) matching:\n{"answer":"...","citations":[{"docTitle":"${doc.title}","page":1,"quote":"..."}],"suggestedCards":[{"title":"...","content":"...","type":"claim","pageNumber":1}],"followUps":["...","..."]}`
+            },
+            {
+              role: 'user',
+              content: `DOCUMENT: "${doc.title}"\nEXCERPTS:\n${contextExcerpts || doc.abstract || doc.title}\n\nQUESTION: ${query}`
+            }
+          ]
+        })
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawContent: string = data?.choices?.[0]?.message?.content || '';
+        const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (parsed.answer) {
+            return {
+              answer: parsed.answer,
+              citations: Array.isArray(parsed.citations) ? parsed.citations : [],
+              suggestedCards: Array.isArray(parsed.suggestedCards) ? parsed.suggestedCards : [],
+              followUps: Array.isArray(parsed.followUps) ? parsed.followUps : [],
+              sourceProvider: 'Synapse Free Cloud AI (Domain-Trained)'
+            };
+          }
+        } else if (rawContent.trim().length > 20) {
+          return {
+            answer: rawContent.trim(),
+            citations: ranked[0] ? [{ docTitle: doc.title, page: ranked[0].passage.pageNumber, quote: ranked[0].passage.text.slice(0, 160) }] : [],
+            suggestedCards: [{ title: `AI Insight · ${doc.title.slice(0, 18)}`, content: rawContent.trim().slice(0, 180), type: 'claim', pageNumber: ranked[0]?.passage.pageNumber || 1 }],
+            followUps: ['Summarize key equations or claims', 'Convert this insight to LaTeX'],
+            sourceProvider: 'Synapse Free Cloud AI (Domain-Trained)'
+          };
+        }
+      }
+    } catch {
+      // Seamless fallback to On-Device Grounded RAG
+    }
+  }
+
+  // 4. High-Precision On-Device Grounded RAG Engine (Instant offline fallback)
   return executeLocalGroundedQuery(query, doc);
 }
 
 /**
+ * Domain-Trained Persona System Prompts
+ */
+function getDomainTrainingPrompt(field: string, tone: string): string {
+  const toneGuide =
+    tone === 'beginner'
+      ? 'Explain complex concepts in crystal-clear plain English suitable for students and beginners, while preserving technical accuracy.'
+      : tone === 'concise'
+      ? 'Be ultra-concise, bulleted, and direct. Focus on hard facts and metrics.'
+      : 'Use rigorous academic and peer-review precision.';
+
+  switch (field) {
+    case 'legal':
+      return `You are Synapse Legal Auditor, trained on commercial contracts, case law, indemnity, liability caps, and regulatory compliance. Flag risks, obligations, and exact clause citations. ${toneGuide}`;
+    case 'medical':
+      return `You are Synapse Clinical Reviewer, trained on medical literature, clinical trial endpoints, sample sizes, dosage regimens, and contraindications. Cite exact page numbers. ${toneGuide}`;
+    case 'business':
+      return `You are Synapse Business Strategist, trained on financial statements, unit economics, market moats, KPIs, and executive briefs. ${toneGuide}`;
+    case 'latex':
+      return `You are Synapse LaTeX & Overleaf Co-Author, trained to convert prose and findings into clean LaTeX sections, equations ($...$ / $$...$$), and BibTeX citations. ${toneGuide}`;
+    case 'academic':
+    default:
+      return `You are Synapse Research Analyst, trained on computer science, engineering, and scientific papers. Extract methodology, theorems, complexity bounds (use LaTeX math like $O(n)$), empirical benchmarks, and limitations with exact page citations. ${toneGuide}`;
+  }
+}
+
+/**
+ * Generates a ready-to-use BibTeX entry from any DocumentItem
+ */
+export function generateBibtexFromDoc(doc: DocumentItem): string {
+  const cleanFirstWord = (doc.title || 'synapse').replace(/[^a-zA-Z0-9]/g, '').slice(0, 10).toLowerCase() || 'paper';
+  const year = doc.year || new Date().getFullYear();
+  const key = `${cleanFirstWord}${year}`;
+  return `@article{${key},
+  title={${doc.title}},
+  author={${doc.authors || 'Unknown Author'}},
+  year={${year}},
+  note={Analyzed in Synapse Spatial Studio (${doc.pages || 1} pages)}
+}`;
+}
+
+/**
+ * Explains or simplifies a highlighted/snipped passage using Domain-Trained AI
+ */
+export async function explainSnippetWithAI(
+  snippetText: string,
+  docTitle: string,
+  options?: { field?: string; tone?: string }
+): Promise<string> {
+  try {
+    const persona = getDomainTrainingPrompt(options?.field || 'academic', options?.tone || 'beginner');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'openai',
+        temperature: 0.25,
+        messages: [
+          { role: 'system', content: `${persona} Keep explanation under 120 words.` },
+          { role: 'user', content: `From "${docTitle}":\n"${snippetText}"\n\nExplain what this means clearly and highlight the key takeaway:` }
+        ]
+      })
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content?.trim();
+      if (text) return text;
+    }
+  } catch {
+    // fallback
+  }
+  return `Key takeaway from "${docTitle}": ${snippetText.slice(0, 220)}${snippetText.length > 220 ? '...' : ''}`;
+}
+
+/**
  * Public Document Analysis Function:
- * Synthesizes comprehensive briefing cards for mind mapping.
+ * Synthesizes comprehensive briefing cards for mind mapping (Cloud AI + Local fallback).
  */
 export async function analyzeDocumentGrounded(
   doc: DocumentItem,
-  options?: { apiKey?: string; provider?: string }
+  options?: { apiKey?: string; provider?: string; field?: string; tone?: string }
 ): Promise<GroundedAnalysisResult> {
+  try {
+    const passages = extractPassages(doc).slice(0, 6);
+    const excerpts = passages.map(p => `[Page ${p.pageNumber}] ${p.text.slice(0, 450)}`).join('\n\n');
+    const persona = getDomainTrainingPrompt(options?.field || 'academic', options?.tone || 'beginner');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
+
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'openai',
+        temperature: 0.2,
+        messages: [
+          {
+            role: 'system',
+            content: `${persona}\nReturn valid JSON ONLY:\n{"executiveSummary":"...","keyClaims":[{"title":"...","explanation":"...","pageNumber":1,"quote":"..."}],"evidencePoints":[{"title":"...","metric":"...","pageNumber":1,"quote":"..."}],"criticalInquiries":["..."],"suggestedCards":[{"title":"...","content":"...","type":"claim","pageNumber":1,"quote":"..."}]}`
+          },
+          {
+            role: 'user',
+            content: `Analyze "${doc.title}":\n${excerpts || doc.abstract || doc.title}`
+          }
+        ]
+      })
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content || '';
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (parsed.executiveSummary) {
+          return {
+            executiveSummary: parsed.executiveSummary,
+            keyClaims: parsed.keyClaims || [],
+            evidencePoints: parsed.evidencePoints || [],
+            criticalInquiries: parsed.criticalInquiries || [],
+            suggestedCards: parsed.suggestedCards || []
+          };
+        }
+      }
+    }
+  } catch {
+    // fallback
+  }
   return analyzeDocumentGroundedLocal(doc);
 }

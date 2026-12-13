@@ -7,6 +7,7 @@ import { DesktopWorkspace } from './components/desktop/DesktopWorkspace';
 import { DocumentLibrary } from './components/library/DocumentLibrary';
 import { SynthesisMatrix } from './components/matrix/SynthesisMatrix';
 import { AdminPortal } from './components/admin/AdminPortal';
+import { OverleafStudio } from './components/latex/OverleafStudio';
 import { AuthModal } from './components/auth/AuthModal';
 import { SystemDebugger } from './components/debugger/SystemDebugger';
 import { CommandPalette } from './components/palette/CommandPalette';
@@ -216,6 +217,7 @@ const MainWorkspaceContent: React.FC = () => {
           )
         )}
 
+        {activeView === 'latex' && <OverleafStudio />}
         {activeView === 'library' && <DocumentLibrary />}
         {activeView === 'matrix' && <SynthesisMatrix />}
         {activeView === 'admin' && <AdminPortal />}
