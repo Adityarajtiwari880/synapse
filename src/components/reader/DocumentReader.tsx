@@ -1184,24 +1184,30 @@ export const DocumentReader: React.FC = () => {
               </div>
 
               {/* Zoom Controls Pill */}
-              <div className="flex items-center space-x-0.5 p-0.5 rounded-xl bg-black/40 border border-white/10 text-slate-300">
+              <div
+                className={`flex items-center space-x-1 px-1.5 py-0.5 rounded-xl border ${
+                  appSettings.theme === 'light'
+                    ? 'bg-slate-100 border-slate-200 text-slate-700'
+                    : 'bg-black/40 border-white/10 text-slate-300'
+                }`}
+              >
                 <button
                   onClick={() => setReaderZoom(prev => Math.max(50, prev - 10))}
-                  className="p-1 hover:text-blue-400 rounded-lg transition"
+                  className="p-1 hover:text-blue-500 rounded-lg transition"
                   title="Zoom Out"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={handleFitWidth}
-                  className="font-mono text-[11px] px-1 hover:text-blue-400 transition font-bold"
+                  className="font-mono text-[11px] px-1.5 hover:text-blue-500 transition font-bold min-w-[42px] text-center"
                   title="Click to Fit Width"
                 >
                   {readerZoom}%
                 </button>
                 <button
                   onClick={() => setReaderZoom(prev => Math.min(250, prev + 10))}
-                  className="p-1 hover:text-blue-400 rounded-lg transition"
+                  className="p-1 hover:text-blue-500 rounded-lg transition"
                   title="Zoom In"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
@@ -1761,14 +1767,22 @@ export const DocumentReader: React.FC = () => {
                   </div>
                 ) : (
                   /* Plain Text Fallback for Pages */
-                  <div className="p-8 text-slate-200 font-serif leading-relaxed text-sm bg-slate-900/95 min-h-[400px] select-text">
-                    <div className="font-sans text-xs text-blue-400 font-semibold mb-3">
-                      Page {page.pageNumber}
+                  <div
+                    className={`p-8 sm:p-10 pt-14 font-serif leading-[1.8] text-[15px] min-h-[420px] select-text space-y-2 ${
+                      appSettings.theme === 'light'
+                        ? 'paper-texture-light text-slate-800'
+                        : appSettings.theme === 'sepia'
+                        ? 'paper-texture-sepia text-[#2c2216]'
+                        : 'paper-texture-dark text-slate-100'
+                    }`}
+                  >
+                    <div className="font-sans text-[11px] uppercase tracking-wider text-blue-500 font-bold pb-2 border-b border-slate-200/50 dark:border-white/10">
+                      {selectedDoc.title} — Page {page.pageNumber}
                     </div>
                     {page.lines.map((line, lIdx) => (
                       <div
                         key={lIdx}
-                        className="relative group p-1 hover:bg-blue-500/10 rounded flex items-center justify-between"
+                        className="relative group py-1 px-2 hover:bg-blue-500/10 rounded-lg flex items-center justify-between transition-colors"
                       >
                         <p className="flex-1 select-text"><MathText text={line} /></p>
                         {readerInteractionMode === 'edit' && (

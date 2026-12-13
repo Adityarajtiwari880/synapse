@@ -153,13 +153,13 @@ export const DesktopWorkspace: React.FC<DesktopWorkspaceProps> = ({
         </aside>
       )}
 
-      {/* SIDEBAR EXPAND BUTTON */}
+      {/* SIDEBAR EXPAND BUTTON (Centered left edge — never overlaps top toolbar) */}
       {!isSidebarOpen && (
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className={`absolute left-2.5 top-14 z-30 p-1.5 rounded-xl border shadow-xl transition active:scale-95 flex items-center space-x-1 ${
+          className={`absolute left-2 top-1/2 -translate-y-1/2 z-30 px-2 py-2.5 rounded-xl border shadow-xl transition active:scale-95 flex items-center space-x-1 ${
             appSettings.theme === 'light'
-              ? 'bg-white/90 border-slate-300/80 text-slate-700 hover:text-slate-900 shadow-slate-200'
+              ? 'bg-white/95 border-slate-300/80 text-slate-700 hover:text-slate-900 shadow-slate-200'
               : 'glass-panel text-slate-300 hover:text-white border-white/10 shadow-black/60'
           }`}
           title="Open Document Navigator"
