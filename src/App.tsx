@@ -28,10 +28,11 @@ import { TrustCenter } from './components/trust/TrustCenter';
 import { DocsPage } from './components/docs/DocsPage';
 import { PricingPage } from './components/pricing/PricingPage';
 
+import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { safeSessionStorage } from './lib/safeStorage';
 
 const MainWorkspaceContent: React.FC = () => {
-  const { activeView, isTabletLayout, appSettings } = useWorkspace();
+  const { activeView, isTabletLayout, appSettings, companionMode } = useWorkspace();
 
   const [isBooting, setIsBooting] = useState(() => {
     return !safeSessionStorage.getItem('synapse_booted');
@@ -118,6 +119,21 @@ const MainWorkspaceContent: React.FC = () => {
   // 1. Apple-Style Boot Loading Screen
   if (isBooting) {
     return <LoadingScreen onComplete={handleBootComplete} />;
+  }
+
+  // 1.5 Multi-Monitor Companion Canvas Display (?display=canvas)
+  if (companionMode === 'canvas-monitor') {
+    return (
+      <div className={`h-[100dvh] w-screen flex flex-col overflow-hidden ${getThemeBackground()} ${getFontFamilyClass()}`}>
+        <div className="px-4 py-2 border-b border-white/10 flex items-center justify-between text-xs font-bold bg-black/40">
+          <span>Synapse — Second Monitor Spatial Canvas (Synced Live)</span>
+          <span className="text-emerald-400">● Live Companion Display</span>
+        </div>
+        <div className="flex-1 relative">
+          <SpatialCanvas />
+        </div>
+      </div>
+    );
   }
 
   // 2. Full-Page Enterprise Standalone Views

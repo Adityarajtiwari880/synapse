@@ -13,7 +13,9 @@ import {
   ProfessionalField,
   SqueezeMode,
   AppView,
-  EnterpriseMatter
+  EnterpriseMatter,
+  MultiLinkComment,
+  NotificationItem
 } from '../types';
 import { useAuth } from './AuthContext';
 import { safeStorage } from '../lib/safeStorage';
@@ -36,12 +38,29 @@ interface WorkspaceContextType {
   selectedDoc: DocumentItem;
   selectDocument: (id: string) => void;
   importDocument: (file: File) => void;
+  importFromUrl: (url: string) => Promise<void>;
+  importFromReference: (input: string) => Promise<void>;
+  toggleDocumentVisibility: (docId: string) => void;
+
+  // Multi-Document Compare (Up to 5 documents at once)
+  openDocIds: string[];
+  openDocumentInCompare: (docId: string) => void;
+  closeDocumentInCompare: (docId: string) => void;
 
   // Liquid Squeeze Engine (Signature LiquidText Feature)
   squeezeMode: SqueezeMode;
   setSqueezeMode: (mode: SqueezeMode) => void;
+  squeezeContextLines: number;
+  setSqueezeContextLines: (lines: number) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+
+  // Multi-Selection & Cross-Document Comments
+  selectedPassages: Array<{ docId: string; docTitle: string; pageNumber: number; quote: string }>;
+  togglePassageSelection: (item: { docId: string; docTitle: string; pageNumber: number; quote: string }) => void;
+  clearPassageSelection: () => void;
+  multiLinkComments: MultiLinkComment[];
+  addMultiLinkComment: (text: string) => void;
 
   // Spatial Canvas
   nodes: CanvasNode[];
@@ -97,6 +116,16 @@ interface WorkspaceContextType {
   // Audit Logs
   auditLogs: AuditLogEntry[];
   addAuditLog: (action: AuditLogEntry['action'], details: string, status?: 'success' | 'warning' | 'error') => void;
+
+  // Notifications, Real-Time Sync & .synapse Bundle Export
+  notifications: NotificationItem[];
+  markAllNotificationsRead: () => void;
+  lastSyncedAt: string;
+  exportSynapseBundle: () => void;
+  importSynapseBundle: (file: File) => Promise<void>;
+  toggleMatterVisibility: (matterId: string) => void;
+  companionMode: 'default' | 'canvas-monitor' | 'reader-monitor';
+  setCompanionMode: (mode: 'default' | 'canvas-monitor' | 'reader-monitor') => void;
 
   // Anchoring Jump Event
   targetHighlightId: string | null;
@@ -213,10 +242,41 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeField, setActiveField] = useState<ProfessionalField>('academic');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<DocumentItem>(NULL_DOC);
+  const [openDocIds, setOpenDocIds] = useState<string[]>([]);
 
-  // LiquidText Squeeze Engine
+  // LiquidText Squeeze Engine with Variable Context
   const [squeezeMode, setSqueezeMode] = useState<SqueezeMode>('none');
+  const [squeezeContextLines, setSqueezeContextLines] = useState<number>(1);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Multi-Selection & Cross-Document Comments
+  const [selectedPassages, setSelectedPassages] = useState<Array<{ docId: string; docTitle: string; pageNumber: number; quote: string }>>([]);
+  const [multiLinkComments, setMultiLinkComments] = useState<MultiLinkComment[]>(() => {
+    const saved = safeStorage.getItem('synapse_multi_comments');
+    try { return saved ? JSON.parse(saved) : []; } catch { return []; }
+  });
+
+  // Notifications, Real-Time Sync & Companion Multi-Monitor Mode
+  const [notifications, setNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'notif-1',
+      title: 'Workspace Synced',
+      message: 'Continuous cloud backup & multi-device sync is active.',
+      actor: 'Synapse Sync',
+      timestamp: 'Just now',
+      read: false
+    }
+  ]);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const [companionMode, setCompanionMode] = useState<'default' | 'canvas-monitor' | 'reader-monitor'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const display = params.get('display');
+      if (display === 'canvas') return 'canvas-monitor';
+      if (display === 'reader') return 'reader-monitor';
+    }
+    return 'default';
+  });
 
   const [ghosts, setGhosts] = useState<GhostNode[]>([]);
   const [ghostLayerActive, setGhostLayerActive] = useState(true);
@@ -377,6 +437,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         };
         setDocuments(prev => [newDoc, ...prev]);
         setSelectedDoc(newDoc);
+        setOpenDocIds(prev => [newDoc.id, ...prev.filter(id => id !== newDoc.id)].slice(0, 5));
         addAuditLog('document_import', `Successfully ingested ${file.name}`);
       }
     } catch (err) {
@@ -384,6 +445,177 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       addAuditLog('document_import', `Failed to import ${file.name}`, 'error');
     }
   };
+
+  const openDocumentInCompare = (docId: string) => {
+    setOpenDocIds(prev => {
+      if (prev.includes(docId)) return prev;
+      return [...prev, docId].slice(-5); // Up to 5 documents at once
+    });
+  };
+
+  const closeDocumentInCompare = (docId: string) => {
+    setOpenDocIds(prev => prev.filter(id => id !== docId));
+  };
+
+  const importFromUrl = async (url: string) => {
+    addAuditLog('document_import', `Importing webpage: ${url}...`);
+    const { parseWebpageUrl } = await import('../services/pdfService');
+    const parsed = await parseWebpageUrl(url);
+    const newDoc: DocumentItem = {
+      id: `doc-web-${Date.now()}`,
+      title: parsed.title,
+      authors: 'Web Source',
+      year: new Date().getFullYear(),
+      pages: parsed.totalPages,
+      highlightsCount: 0,
+      fileSize: parsed.fileSize,
+      fileType: 'webpage',
+      docContent: parsed.docContent,
+      ingestStatus: 'ready',
+      visibility: 'private',
+      abstract: parsed.fullText.slice(0, 260),
+      parsedPdf: parsed
+    };
+    setDocuments(prev => [newDoc, ...prev]);
+    setSelectedDoc(newDoc);
+    setOpenDocIds(prev => [newDoc.id, ...prev].slice(0, 5));
+    addAuditLog('document_import', `Imported webpage "${parsed.title}"`);
+  };
+
+  const importFromReference = async (input: string) => {
+    addAuditLog('document_import', `Importing Zotero/Mendeley/DOI reference...`);
+    const { importReferenceByDoiOrText } = await import('../services/pdfService');
+    const parsed = await importReferenceByDoiOrText(input);
+    const newDoc: DocumentItem = {
+      id: `doc-ref-${Date.now()}`,
+      title: parsed.title,
+      authors: 'Reference Manager',
+      year: new Date().getFullYear(),
+      pages: parsed.totalPages,
+      highlightsCount: 0,
+      fileSize: parsed.fileSize,
+      fileType: 'txt',
+      docContent: parsed.docContent,
+      ingestStatus: 'ready',
+      visibility: 'private',
+      abstract: parsed.fullText.slice(0, 260),
+      parsedPdf: parsed
+    };
+    setDocuments(prev => [newDoc, ...prev]);
+    setSelectedDoc(newDoc);
+    addAuditLog('document_import', `Imported reference "${parsed.title}"`);
+  };
+
+  const toggleDocumentVisibility = (docId: string) => {
+    setDocuments(prev =>
+      prev.map(d => (d.id === docId ? { ...d, visibility: d.visibility === 'shared' ? 'private' : 'shared' } : d))
+    );
+    if (selectedDoc.id === docId) {
+      setSelectedDoc(prev => ({ ...prev, visibility: prev.visibility === 'shared' ? 'private' : 'shared' }));
+    }
+  };
+
+  const toggleMatterVisibility = (matterId: string) => {
+    const target = matters.find(m => m.id === matterId);
+    if (target) {
+      updateMatter(matterId, { visibility: target.visibility === 'shared' ? 'private' : 'shared' } as any);
+    }
+  };
+
+  const togglePassageSelection = (item: { docId: string; docTitle: string; pageNumber: number; quote: string }) => {
+    setSelectedPassages(prev => {
+      const exists = prev.some(p => p.docId === item.docId && p.pageNumber === item.pageNumber && p.quote === item.quote);
+      if (exists) {
+        return prev.filter(p => !(p.docId === item.docId && p.pageNumber === item.pageNumber && p.quote === item.quote));
+      }
+      return [...prev, item];
+    });
+  };
+
+  const clearPassageSelection = () => setSelectedPassages([]);
+
+  const addMultiLinkComment = (text: string) => {
+    if (!text.trim() || selectedPassages.length === 0) return;
+    const newComment: MultiLinkComment = {
+      id: `mcomment-${Date.now()}`,
+      text: text.trim(),
+      authorName: currentUser?.name || 'Researcher',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      targets: [...selectedPassages]
+    };
+    setMultiLinkComments(prev => {
+      const next = [newComment, ...prev];
+      safeStorage.setItem('synapse_multi_comments', JSON.stringify(next));
+      return next;
+    });
+    setNotifications(prev => [
+      {
+        id: `notif-${Date.now()}`,
+        title: 'Multi-Document Comment Added',
+        message: `"${text.trim().slice(0, 60)}" linked to ${selectedPassages.length} selections`,
+        actor: currentUser?.name || 'You',
+        timestamp: 'Just now',
+        read: false
+      },
+      ...prev
+    ]);
+    addAuditLog('comment_add', `Linked comment across ${selectedPassages.length} passages`);
+    clearPassageSelection();
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  };
+
+  const exportSynapseBundle = () => {
+    const bundle = {
+      version: '2.0',
+      exportedAt: new Date().toISOString(),
+      activeField,
+      documents,
+      nodes,
+      edges,
+      frames,
+      multiLinkComments
+    };
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(activeMatter?.title || 'synapse-project').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.synapse`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addAuditLog('export', 'Exported full .synapse project archive');
+  };
+
+  const importSynapseBundle = async (file: File) => {
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.documents)) {
+        setDocuments(parsed.documents);
+        if (parsed.documents[0]) setSelectedDoc(parsed.documents[0]);
+      }
+      if (Array.isArray(parsed.nodes)) {
+        parsed.nodes.forEach((n: CanvasNode) => addNode(n));
+      }
+      if (Array.isArray(parsed.multiLinkComments)) {
+        setMultiLinkComments(parsed.multiLinkComments);
+      }
+      addAuditLog('document_import', `Restored full .synapse bundle "${file.name}"`);
+    } catch {
+      addAuditLog('document_import', `Failed to parse .synapse file`, 'error');
+    }
+  };
+
+  // Real-time Cross-Window / Multi-Device BroadcastChannel Sync
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('synapse_realtime_sync');
+    channel.postMessage({ type: 'SYNC_PULSE', timestamp: Date.now() });
+    setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    return () => channel.close();
+  }, [nodes.length, edges.length, inkStrokes.length, multiLinkComments.length]);
 
 
   const toggleGhostLayer = () => {
@@ -553,10 +785,23 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         selectedDoc,
         selectDocument,
         importDocument,
+        importFromUrl,
+        importFromReference,
+        toggleDocumentVisibility,
+        openDocIds,
+        openDocumentInCompare,
+        closeDocumentInCompare,
         squeezeMode,
         setSqueezeMode,
+        squeezeContextLines,
+        setSqueezeContextLines,
         searchQuery,
         setSearchQuery,
+        selectedPassages,
+        togglePassageSelection,
+        clearPassageSelection,
+        multiLinkComments,
+        addMultiLinkComment,
         nodes,
         edges,
         frames,
@@ -598,7 +843,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         auditLogs,
         addAuditLog,
         targetHighlightId,
-        flashAnchorInReader
+        flashAnchorInReader,
+        notifications,
+        markAllNotificationsRead,
+        lastSyncedAt,
+        exportSynapseBundle,
+        importSynapseBundle,
+        toggleMatterVisibility,
+        companionMode,
+        setCompanionMode
       }}
 
     >

@@ -116,6 +116,7 @@ export interface CanvasEdge {
   target: string;
   relation: 'supports' | 'contradicts' | 'extends' | 'leads_to';
   label?: string;
+  isInkLink?: boolean;
 }
 
 export interface GhostNode {
@@ -161,7 +162,8 @@ export interface DocumentItem {
   pages: number;
   highlightsCount: number;
   fileSize: string;
-  fileType?: 'pdf' | 'docx' | 'doc' | 'txt' | 'md' | 'image' | 'svg' | 'json' | 'csv' | 'generic';
+  fileType?: 'pdf' | 'docx' | 'doc' | 'pptx' | 'ppt' | 'webpage' | 'txt' | 'md' | 'image' | 'svg' | 'json' | 'csv' | 'generic';
+  visibility?: 'private' | 'shared';
   docHtml?: string; // Authentic HTML layout for Word .docx documents
   docContent?: string; // Raw editable text content
   ingestStatus: 'ready' | 'processing' | 'failed';
@@ -283,5 +285,30 @@ export interface EnterpriseMatter {
   collaboratorCount: number;
   description: string;
   tags: string[];
+  visibility?: 'private' | 'shared';
+}
+
+export interface MultiLinkComment {
+  id: string;
+  text: string;
+  authorName: string;
+  timestamp: string;
+  targets: Array<{
+    docId: string;
+    docTitle: string;
+    pageNumber: number;
+    quote: string;
+  }>;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  actor: string;
+  timestamp: string;
+  read: boolean;
+  targetDocId?: string;
+  targetPage?: number;
 }
 

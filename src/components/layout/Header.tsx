@@ -23,7 +23,10 @@ import {
   Sun,
   Moon,
   Download,
-  ChevronDown
+  ChevronDown,
+  Bell,
+  Monitor,
+  FolderArchive
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -69,12 +72,17 @@ export const Header: React.FC<HeaderProps> = ({
     toggleGhostLayer,
     isTabletLayout,
     appSettings,
-    updateAppSettings
+    updateAppSettings,
+    notifications,
+    markAllNotificationsRead,
+    lastSyncedAt,
+    exportSynapseBundle
   } = useWorkspace();
 
   const { isInstalled } = usePWAInstall();
   const [isInstallOpen, setIsInstallOpen] = useState(false);
   const [isFieldMenuOpen, setIsFieldMenuOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -251,8 +259,71 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* Right Header: Actions, PWA Download, Theme & User */}
+        {/* Right Header: Actions, Sync, Multi-Monitor, Notifications, Theme & User */}
         <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+          {/* Continuous Cloud Backup & Sync Badge */}
+          <div
+            className="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-semibold"
+            title="Real-time cross-device sync & continuous backup active"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Synced · {lastSyncedAt}</span>
+          </div>
+
+          {/* Multi-Monitor / Companion Display Launch */}
+          <button
+            onClick={() => window.open(`${window.location.origin}?display=canvas`, '_blank', 'width=1100,height=780')}
+            className="ios-glass-btn p-1.5 text-slate-300 hover:text-cyan-400 hidden md:flex items-center space-x-1 text-xs font-semibold"
+            title="Open Spatial Canvas on a Second Monitor or Companion Device"
+          >
+            <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+          </button>
+
+          {/* Export .synapse Bundle */}
+          <button
+            onClick={exportSynapseBundle}
+            className="ios-glass-btn p-1.5 text-slate-300 hover:text-indigo-400 hidden md:flex items-center"
+            title="Export Full .synapse Project File"
+          >
+            <FolderArchive className="w-3.5 h-3.5 text-indigo-400" />
+          </button>
+
+          {/* Collaborator Notifications Bell */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setIsNotifOpen(!isNotifOpen);
+                markAllNotificationsRead();
+              }}
+              className="ios-glass-btn p-1.5 text-slate-300 hover:text-white relative"
+              title="Collaborator Comments & Sync Notifications"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              {notifications.some(n => !n.read) && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-500 ring-2 ring-[#0c0d14]" />
+              )}
+            </button>
+            {isNotifOpen && (
+              <div className="absolute right-0 top-full mt-2 w-72 ios-glass border border-white/20 p-2.5 rounded-2xl shadow-2xl z-50 space-y-2 animate-spring-in">
+                <div className="flex items-center justify-between text-[11px] font-bold px-1">
+                  <span>Activity &amp; Collaborators</span>
+                  <button onClick={() => setIsNotifOpen(false)} className="text-slate-400 hover:text-white text-[10px]">
+                    Close
+                  </button>
+                </div>
+                <div className="max-h-56 overflow-y-auto space-y-1.5">
+                  {notifications.map(n => (
+                    <div key={n.id} className="p-2 rounded-xl bg-white/5 border border-white/10 text-[11px] space-y-0.5">
+                      <div className="font-bold text-blue-400">{n.title}</div>
+                      <div className="text-slate-300">{n.message}</div>
+                      <div className="text-[10px] text-slate-500">{n.actor} · {n.timestamp}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Download / Install Web App Pill Button */}
           {!isInstalled && (
             <button

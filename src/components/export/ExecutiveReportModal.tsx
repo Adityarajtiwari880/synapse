@@ -17,7 +17,7 @@ interface ExecutiveReportModalProps {
 }
 
 export const ExecutiveReportModal: React.FC<ExecutiveReportModalProps> = ({ isOpen, onClose }) => {
-  const { selectedDoc, activeField, nodes, synthesisRows, addAuditLog } = useWorkspace();
+  const { selectedDoc, activeField, nodes, synthesisRows, addAuditLog, exportSynapseBundle } = useWorkspace();
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
@@ -177,13 +177,38 @@ Generated via Synapse Spatial Pro — Local-First Grounded Workspace
             Ready to distribute to non-tech colleagues
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium flex items-center space-x-1.5 transition"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Export PDF</span>
+            </button>
+
+            <button
+              onClick={exportSynapseBundle}
+              className="px-3 py-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-medium flex items-center space-x-1.5 transition"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>.synapse File</span>
+            </button>
+
+            <a
+              href={`mailto:?subject=${encodeURIComponent(`Synapse Brief: ${selectedDoc.title}`)}&body=${encodeURIComponent(
+                `Summary of ${selectedDoc.title}:\n\n` + nodes.map(n => `- ${n.title}: ${n.content}`).join('\n')
+              )}`}
+              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium flex items-center space-x-1.5 transition"
+            >
+              <span>Email</span>
+            </a>
+
             <button
               onClick={handleCopyMemo}
               className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium flex items-center space-x-1.5 transition"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied!' : 'Copy Text'}</span>
+              <span>{copied ? 'Copied!' : 'Copy'}</span>
             </button>
 
             <button
@@ -191,7 +216,7 @@ Generated via Synapse Spatial Pro — Local-First Grounded Workspace
               className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-apple-glow transition flex items-center space-x-1.5"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download Word (.doc)</span>
+              <span>Word (.doc)</span>
             </button>
           </div>
         </div>

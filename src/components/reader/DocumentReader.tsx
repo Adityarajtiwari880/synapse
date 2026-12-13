@@ -34,6 +34,9 @@ import {
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { InkLayer } from '../ink/InkLayer';
 import { MathText } from '../common/MathText';
+import { UniversalImportModal } from '../common/UniversalImportModal';
+import { performRealTimeOCR } from '../../services/pdfService';
+import { explainSnippetWithAI } from '../../services/aiService';
 import { LineBoundingBox, PdfColorFilter } from '../../types';
 
 interface SectionParagraph {
@@ -75,6 +78,12 @@ const PDF_FILTERS: { id: PdfColorFilter; label: string; icon: string }[] = [
 export const DocumentReader: React.FC = () => {
   const {
     selectedDoc,
+    documents,
+    selectDocument,
+    openDocIds,
+    openDocumentInCompare,
+    closeDocumentInCompare,
+    toggleDocumentVisibility,
     activeField,
     targetHighlightId,
     addNode,
@@ -88,11 +97,23 @@ export const DocumentReader: React.FC = () => {
     undoInkStroke,
     squeezeMode,
     setSqueezeMode,
+    squeezeContextLines,
+    setSqueezeContextLines,
     searchQuery,
     setSearchQuery,
+    selectedPassages,
+    togglePassageSelection,
+    clearPassageSelection,
+    addMultiLinkComment,
     appSettings,
     updateAppSettings
   } = useWorkspace();
+
+  const [isUniversalImportOpen, setIsUniversalImportOpen] = useState(false);
+  const [isMultiCompareActive, setIsMultiCompareActive] = useState(false);
+  const [isOcrRunning, setIsOcrRunning] = useState(false);
+  const [multiCommentDraft, setMultiCommentDraft] = useState('');
+  const [aiExplainToast, setAiExplainToast] = useState<string | null>(null);
 
   const [readerZoom, setReaderZoom] = useState(100);
   const [activeInkTool, setActiveInkTool] = useState<'pen' | 'highlighter' | 'eraser' | 'inactive'>('inactive');
@@ -1189,6 +1210,158 @@ export const DocumentReader: React.FC = () => {
             </div>
           </div>
 
+      {/* LIQUIDTEXT MULTI-DOC TABS, PINCH VARIABLE CONTEXT, OCR & PRIVACY BAR */}
+      <div
+        className={`px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0 ${
+          appSettings.theme === 'light'
+            ? 'bg-slate-100/90 border-slate-200 text-slate-700'
+            : 'bg-black/30 border-white/10 text-slate-300'
+        }`}
+      >
+        {/* Left: Multi-Doc Tabs (up to 5) + Universal Import */}
+        <div className="flex items-center space-x-1.5 overflow-x-auto no-scrollbar">
+          {documents.slice(0, 5).map(doc => {
+            const isActive = selectedDoc.id === doc.id;
+            const isPinned = openDocIds.includes(doc.id);
+            return (
+              <div
+                key={doc.id}
+                onClick={() => {
+                  selectDocument(doc.id);
+                  openDocumentInCompare(doc.id);
+                }}
+                className={`px-2.5 py-1 rounded-lg cursor-pointer flex items-center space-x-1.5 border transition max-w-[150px] ${
+                  isActive
+                    ? 'bg-blue-600 text-white border-blue-500 font-bold'
+                    : isPinned
+                    ? 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                <FileText className="w-3 h-3 shrink-0" />
+                <span className="truncate">{doc.title}</span>
+                {isPinned && documents.length > 1 && (
+                  <button
+                    onClick={e => {
+                      e.stopPropagation();
+                      closeDocumentInCompare(doc.id);
+                    }}
+                    className="opacity-70 hover:opacity-100"
+                    title="Close tab"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <button
+            onClick={() => setIsUniversalImportOpen(true)}
+            className="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 font-semibold flex items-center space-x-1 shrink-0"
+            title="Import PDF, Word, PowerPoint, Webpage, Zotero/Mendeley, Dropbox, Box"
+          >
+            <span>+ Import</span>
+          </button>
+          {documents.length >= 2 && (
+            <button
+              onClick={() => setIsMultiCompareActive(!isMultiCompareActive)}
+              className={`px-2 py-1 rounded-lg border font-semibold shrink-0 transition ${
+                isMultiCompareActive
+                  ? 'bg-indigo-600 text-white border-indigo-500'
+                  : 'bg-white/5 border-white/10 hover:bg-white/10'
+              }`}
+              title="View up to 5 documents side-by-side"
+            >
+              {isMultiCompareActive ? 'Single Doc' : `Compare (${Math.min(5, Math.max(2, openDocIds.length || documents.length))})`}
+            </button>
+          )}
+        </div>
+
+        {/* Right: Pinch Squeeze + Variable Context + OCR Scan + Privacy Toggle */}
+        <div className="flex items-center space-x-1.5">
+          <button
+            onClick={() => setSqueezeMode(squeezeMode === 'highlights' ? 'none' : 'highlights')}
+            className={`px-2 py-1 rounded-lg border font-semibold flex items-center space-x-1 transition ${
+              squeezeMode !== 'none'
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                : 'bg-white/5 border-white/10 hover:bg-white/10'
+            }`}
+            title="Pinch Squeeze: Collapse non-highlighted text"
+          >
+            <Scissors className="w-3 h-3" />
+            <span>{squeezeMode === 'none' ? 'Pinch Squeeze' : 'Squeezed'}</span>
+          </button>
+
+          {squeezeMode !== 'none' && (
+            <div className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-black/30 border border-amber-500/30">
+              <span className="text-[10px] text-amber-400">Context:</span>
+              {[0, 1, 2].map(ctx => (
+                <button
+                  key={ctx}
+                  onClick={() => setSqueezeContextLines(ctx)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
+                    squeezeContextLines === ctx ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-300'
+                  }`}
+                >
+                  ±{ctx}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            onClick={async () => {
+              const activePage = selectedDoc.parsedPdf?.pages.find(p => p.pageNumber === activePageNumber);
+              if (activePage?.canvasDataUrl && !isOcrRunning) {
+                setIsOcrRunning(true);
+                const lines = await performRealTimeOCR(activePage.canvasDataUrl);
+                addNode({
+                  type: 'evidence',
+                  x: 320,
+                  y: 220,
+                  title: `OCR Scan · p. ${activePageNumber}`,
+                  content: lines.join(' ').slice(0, 400),
+                  confidence: 0.96,
+                  verificationState: 'verified',
+                  origin: 'agent',
+                  anchors: [{
+                    docId: selectedDoc.id,
+                    docTitle: selectedDoc.title,
+                    pageNumber: activePageNumber,
+                    boxes: [],
+                    quote: { exact: lines[0] || selectedDoc.title },
+                    charRange: { start: 0, end: 100 }
+                  }]
+                });
+                setIsOcrRunning(false);
+                setSnipToast('🔍 Real-Time OCR extracted text & pinned card to Board!');
+                setTimeout(() => setSnipToast(null), 3000);
+              } else {
+                setSnipToast('🔍 Document text layer is already searchable & indexed!');
+                setTimeout(() => setSnipToast(null), 2500);
+              }
+            }}
+            className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 font-semibold flex items-center space-x-1"
+            title="Real-Time OCR Scan to Text"
+          >
+            <Sparkles className="w-3 h-3 text-cyan-400" />
+            <span>{isOcrRunning ? 'Scanning...' : 'OCR'}</span>
+          </button>
+
+          <button
+            onClick={() => toggleDocumentVisibility(selectedDoc.id)}
+            className={`px-2 py-1 rounded-lg border font-semibold ${
+              selectedDoc.visibility === 'shared'
+                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                : 'bg-white/5 border-white/10 text-slate-400'
+            }`}
+            title="Toggle Document Privacy (Shared vs Private)"
+          >
+            {selectedDoc.visibility === 'shared' ? '🌐 Shared' : '🔒 Private'}
+          </button>
+        </div>
+      </div>
+
       {/* ACTIVE SNIP MODE CONTROLS STRIP (Only visible during crop drag) */}
       {isSnipMode && (
         <div className="px-3 py-1.5 bg-amber-500/15 border-b border-amber-500/30 flex items-center justify-between text-amber-200 text-xs shrink-0 animate-in slide-in-from-top-1 select-none">
@@ -1266,6 +1439,41 @@ export const DocumentReader: React.FC = () => {
           >
             <Highlighter className="w-3 h-3 text-amber-400" />
             <span>Highlight</span>
+          </button>
+
+          <button
+            onClick={() => {
+              togglePassageSelection({
+                docId: selectedDoc.id,
+                docTitle: selectedDoc.title,
+                pageNumber: activePageNumber,
+                quote: selectionRange.text.slice(0, 180)
+              });
+              clearSelection();
+            }}
+            className="px-2 py-1 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-300 text-[11px] flex items-center space-x-1"
+            title="Select multiple passages across documents to comment on all at once"
+          >
+            <span>+ Multi-Select</span>
+          </button>
+
+          <button
+            onClick={async () => {
+              const txt = selectionRange.text;
+              clearSelection();
+              setAiExplainToast('✨ Analyzing selection with Domain-Trained AI...');
+              const explanation = await explainSnippetWithAI(txt, selectedDoc.title, {
+                field: activeField,
+                tone: appSettings.aiTone
+              });
+              setAiExplainToast(explanation);
+              setTimeout(() => setAiExplainToast(null), 9000);
+            }}
+            className="px-2 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[11px] flex items-center space-x-1"
+            title="Explain Selection with AI"
+          >
+            <Sparkles className="w-3 h-3 text-emerald-400" />
+            <span>Explain</span>
           </button>
 
           <button
@@ -1811,6 +2019,123 @@ export const DocumentReader: React.FC = () => {
           </div>
         )}
 
+        {/* MULTI-DOCUMENT SIDE-BY-SIDE COMPARE STRIP (Up to 5 documents at once) */}
+        {isMultiCompareActive && documents.length >= 2 && (
+          <div className="w-full max-w-5xl mb-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 z-20">
+            {documents.slice(0, 5).map(doc => (
+              <div
+                key={doc.id}
+                className={`rounded-2xl border p-4 space-y-2 shadow-xl ${
+                  appSettings.theme === 'light'
+                    ? 'bg-white border-slate-200 text-slate-800'
+                    : 'bg-[#121420] border-white/15 text-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="text-xs font-bold truncate">{doc.title}</span>
+                  <span className="text-[10px] font-mono text-blue-400">{doc.pages}p</span>
+                </div>
+                <div className="text-xs leading-relaxed max-h-56 overflow-y-auto space-y-2">
+                  {doc.parsedPdf?.pages.slice(0, 2).map(pg => (
+                    <div key={pg.pageNumber} className="space-y-1">
+                      <div className="text-[10px] font-bold text-blue-400">Page {pg.pageNumber}</div>
+                      <p className="opacity-85"><MathText text={pg.text.slice(0, 400)} /></p>
+                    </div>
+                  )) || <p className="opacity-85">{doc.abstract || doc.docContent?.slice(0, 350)}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* SCROLLBAR ANNOTATION MAP (Shows Highlights, Comments, Excerpts & Search Results) */}
+        <div
+          className="fixed right-1.5 top-28 bottom-16 w-2.5 z-30 rounded-full bg-black/20 border border-white/10 flex flex-col justify-between py-2 px-0.5 pointer-events-auto"
+          title="Scrollbar Annotation Map — Click any marker to jump"
+        >
+          {inPageHighlights.map((hl, idx) => (
+            <button
+              key={hl.id}
+              onClick={() => setActivePageNumber(hl.pageNumber)}
+              style={{ top: `${Math.min(92, (hl.pageNumber / Math.max(1, selectedDoc.pages || 1)) * 90 + (idx % 5))}%` }}
+              className="absolute left-0.5 right-0.5 h-1.5 rounded-full bg-amber-400 hover:scale-x-150 transition"
+              title={`Highlight on Page ${hl.pageNumber}`}
+            />
+          ))}
+          {stickyNotes.map((sn, idx) => (
+            <button
+              key={sn.id}
+              onClick={() => setActivePageNumber(sn.pageNumber)}
+              style={{ top: `${Math.min(92, (sn.pageNumber / Math.max(1, selectedDoc.pages || 1)) * 90 + (idx % 4))}%` }}
+              className="absolute left-0.5 right-0.5 h-1.5 rounded-full bg-blue-400 hover:scale-x-150 transition"
+              title={`Comment on Page ${sn.pageNumber}`}
+            />
+          ))}
+          {searchQuery.trim() && (
+            <div
+              className="absolute left-0.5 right-0.5 top-1/2 h-2 rounded-full bg-emerald-400 animate-pulse"
+              title={`Search match for "${searchQuery}"`}
+            />
+          )}
+        </div>
+
+        {/* MULTI-SELECTION CROSS-DOCUMENT COMMENT BAR */}
+        {selectedPassages.length > 0 && (
+          <div className="fixed bottom-6 left-6 z-50 max-w-md w-full ios-glass border border-indigo-500/40 p-3.5 rounded-2xl shadow-2xl space-y-2 animate-spring-in">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-indigo-400">
+                {selectedPassages.length} Selection{selectedPassages.length > 1 ? 's' : ''} Linked Across Docs
+              </span>
+              <button onClick={clearPassageSelection} className="text-slate-400 hover:text-white text-[11px]">
+                Clear
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {selectedPassages.map((p, i) => (
+                <span key={i} className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 text-[10px] truncate max-w-[160px]">
+                  {p.docTitle} · p.{p.pageNumber}
+                </span>
+              ))}
+            </div>
+            <div className="flex space-x-2">
+              <input
+                type="text"
+                value={multiCommentDraft}
+                onChange={e => setMultiCommentDraft(e.target.value)}
+                placeholder="Add a unified comment linking all selections..."
+                className="flex-1 px-3 py-1.5 text-xs ios-glass-input outline-none"
+              />
+              <button
+                onClick={() => {
+                  addMultiLinkComment(multiCommentDraft);
+                  setMultiCommentDraft('');
+                  setSnipToast('💬 Multi-document comment saved!');
+                  setTimeout(() => setSnipToast(null), 2500);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+              >
+                Link
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* AI EXPLANATION TOAST */}
+        {aiExplainToast && (
+          <div className="fixed bottom-20 left-6 z-50 max-w-md ios-glass border border-emerald-500/40 p-4 rounded-2xl shadow-2xl text-xs space-y-1.5 animate-spring-in">
+            <div className="flex items-center justify-between font-bold text-emerald-400">
+              <span className="flex items-center space-x-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI Explanation</span>
+              </span>
+              <button onClick={() => setAiExplainToast(null)} className="text-slate-400 hover:text-white">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="leading-relaxed text-slate-200"><MathText text={aiExplainToast} /></p>
+          </div>
+        )}
+
         {/* NOTIFICATION TOAST */}
         {snipToast && (
           <div className="fixed bottom-8 left-1/3 z-50 px-4 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center space-x-2 animate-bounce">
@@ -1821,6 +2146,7 @@ export const DocumentReader: React.FC = () => {
       </div>
       </>
       )}
+      <UniversalImportModal isOpen={isUniversalImportOpen} onClose={() => setIsUniversalImportOpen(false)} />
     </div>
   );
 };

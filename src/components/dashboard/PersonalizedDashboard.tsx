@@ -135,6 +135,16 @@ export const PersonalizedDashboard: React.FC = () => {
       m.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const matchingDocuments = searchQuery.trim()
+    ? documents.filter(
+        (d) =>
+          d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (d.parsedPdf?.fullText || d.docContent || d.abstract || '')
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+      )
+    : [];
+
   const modes: Array<{ id: ProfessionalField; label: string; icon: any }> = [
     { id: 'academic', label: 'Research', icon: GraduationCap },
     { id: 'legal', label: 'Legal', icon: Scale },
@@ -357,32 +367,62 @@ export const PersonalizedDashboard: React.FC = () => {
         </section>
 
         {/* SEARCH + TEAM ACTIONS BAR */}
-        <section className="animate-fade-up-delay-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search projects or documents..."
-              className="w-full pl-10 pr-4 py-2.5 text-xs ios-glass-input outline-none"
-            />
+        <section className="animate-fade-up-delay-1 space-y-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search across all documents, titles, text & projects..."
+                className="w-full pl-10 pr-4 py-2.5 text-xs ios-glass-input outline-none"
+              />
+            </div>
+            <div className="flex items-center space-x-2.5">
+              <button
+                onClick={() => navigateTo('matrix')}
+                className="ios-glass-btn px-3.5 py-2 text-xs font-semibold"
+              >
+                Compare Matrix
+              </button>
+              <button
+                onClick={() => setIsInviteModalOpen(true)}
+                className="ios-glass-btn px-3.5 py-2 text-xs font-semibold flex items-center space-x-1.5"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-blue-500" />
+                <span>Invite Teammate</span>
+              </button>
+            </div>
           </div>
-          <div className="flex items-center space-x-2.5">
-            <button
-              onClick={() => navigateTo('matrix')}
-              className="ios-glass-btn px-3.5 py-2 text-xs font-semibold"
-            >
-              Compare Matrix
-            </button>
-            <button
-              onClick={() => setIsInviteModalOpen(true)}
-              className="ios-glass-btn px-3.5 py-2 text-xs font-semibold flex items-center space-x-1.5"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-blue-500" />
-              <span>Invite Teammate</span>
-            </button>
-          </div>
+
+          {matchingDocuments.length > 0 && (
+            <div className={`p-4 rounded-2xl border space-y-2 ${cardSurface}`}>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-500">
+                Document Text Matches ({matchingDocuments.length})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {matchingDocuments.map(doc => (
+                  <button
+                    key={doc.id}
+                    onClick={() => {
+                      selectDocument(doc.id);
+                      navigateTo('workspace');
+                    }}
+                    className={`p-3 rounded-xl border text-left text-xs flex items-center justify-between ${
+                      isLight ? 'bg-slate-50 border-slate-200 hover:bg-blue-50' : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className={`font-bold truncate ${headingText}`}>{doc.title}</div>
+                      <div className={`text-[10px] truncate ${subText}`}>{doc.pages} pages · Click to open match</div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-blue-500 shrink-0 ml-2" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* PROJECTS & RECENT DOCUMENTS */}
