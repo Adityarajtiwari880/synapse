@@ -233,7 +233,39 @@ export const DesktopWorkspace: React.FC<DesktopWorkspaceProps> = ({
           </div>
         )}
 
-        {/* (Split presets now live cleanly in the Header) */}
+        {/* Quick 1-Click Split Layout Pill for Mac & PC */}
+        <div className="absolute bottom-4 left-4 z-30 ios-glass px-1.5 py-1 rounded-full border border-white/15 shadow-xl flex items-center space-x-1 text-[11px] font-bold">
+          <button
+            onClick={() => setSplitLayout('reader-only')}
+            className={`px-2.5 py-1 rounded-full transition ${
+              isReaderOnly ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Focus PDF Reader"
+          >
+            PDF
+          </button>
+          <button
+            onClick={() => {
+              setSplitLayout('50/50');
+              setSplitPercent(50);
+            }}
+            className={`px-2.5 py-1 rounded-full transition ${
+              !isReaderOnly && !isCanvasOnly ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+            title="50/50 Split View"
+          >
+            50/50
+          </button>
+          <button
+            onClick={() => setSplitLayout('canvas-only')}
+            className={`px-2.5 py-1 rounded-full transition ${
+              isCanvasOnly ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Focus Spatial Board"
+          >
+            Board
+          </button>
+        </div>
       </div>
 
       {/* RIGHT-SIDE QUICK SETTINGS & PRODUCTIVITY RAIL */}

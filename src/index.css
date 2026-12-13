@@ -662,27 +662,58 @@ html, body {
 }
 
 .animate-fade-up {
-  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: synapseFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .animate-fade-up-delay-1 {
-  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  animation: synapseFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  will-change: transform, opacity;
 }
 
 .animate-fade-up-delay-2 {
-  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  animation: synapseFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  will-change: transform, opacity;
 }
 
 .animate-fade-up-delay-3 {
-  animation: synapseFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  animation: synapseFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+  will-change: transform, opacity;
 }
 
 .animate-float-slow {
-  animation: synapseFloatSlow 6s ease-in-out infinite;
+  animation: synapseFloatSlow 7s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-spring-in {
-  animation: synapseSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: synapseSpringIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU-composited card lift (zero layout reflow) */
+.gpu-card-hover {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+  will-change: transform;
+}
+
+.gpu-card-hover:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.gpu-card-hover:active {
+  transform: scale(0.985) translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-fade-up-delay-2,
+  .animate-fade-up-delay-3,
+  .animate-float-slow,
+  .animate-spring-in {
+    animation: none !important;
+  }
 }
 
 .animate-gradient-text {
