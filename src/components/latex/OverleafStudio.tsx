@@ -204,6 +204,20 @@ export const OverleafStudio: React.FC<{ compact?: boolean }> = ({ compact = fals
   const mainTexContent = files.find(f => f.id === 'main')?.content || '';
   const bibTexContent = files.find(f => f.id === 'bib')?.content || '';
 
+  // Debounce live KaTeX preview so typing stays at instant 60fps with zero lag
+  const [debouncedMainTex, setDebouncedMainTex] = useState(mainTexContent);
+  const [debouncedBibTex, setDebouncedBibTex] = useState(bibTexContent);
+  const [paperTone, setPaperTone] = useState<'ivory' | 'white' | 'sepia'>('ivory');
+  const [editorFontSize, setEditorFontSize] = useState<13 | 14 | 16>(14);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedMainTex(mainTexContent);
+      setDebouncedBibTex(bibTexContent);
+    }, 220);
+    return () => clearTimeout(t);
+  }, [mainTexContent, bibTexContent]);
+
   const updateActiveContent = (newContent: string) => {
     setFiles(prev => prev.map(f => (f.id === activeFile.id ? { ...f, content: newContent } : f)));
   };
@@ -333,7 +347,7 @@ export const OverleafStudio: React.FC<{ compact?: boolean }> = ({ compact = fals
     const entries: Array<{ key: string; title: string; author: string; year: string }> = [];
     const entryRegex = /@\w+\{([^,]+),([\s\S]*?)\n\}/g;
     let m: RegExpExecArray | null;
-    while ((m = entryRegex.exec(bibTexContent)) !== null) {
+    while ((m = entryRegex.exec(debouncedBibTex)) !== null) {
       const key = m[1].trim();
       const body = m[2];
       const title = body.match(/title=\{([^}]+)\}/i)?.[1] || key;
@@ -342,11 +356,11 @@ export const OverleafStudio: React.FC<{ compact?: boolean }> = ({ compact = fals
       entries.push({ key, title, author, year });
     }
     return entries;
-  }, [bibTexContent]);
+  }, [debouncedBibTex]);
 
   // Parse main.tex into structured blocks for live academic preview
   const compiledPreview = useMemo(() => {
-    const src = mainTexContent;
+    const src = debouncedMainTex;
     const title = src.match(/\\title\{([^}]+)\}/)?.[1] || 'Untitled Document';
     const author = (src.match(/\\author\{([\s\S]*?)\}/)?.[1] || 'Synapse Author').replace(/\\\\/g, ' · ');
     const date = src.match(/\\date\{([^}]+)\}/)?.[1] || '2026';
@@ -419,7 +433,7 @@ export const OverleafStudio: React.FC<{ compact?: boolean }> = ({ compact = fals
     }
 
     return { title, author, date, abstract, blocks };
-  }, [mainTexContent, parsedCitations]);
+  }, [debouncedMainTex, parsedCitations]);
 
   const formatInlineLatex = (str: string) => {
     return str
@@ -626,16 +640,59 @@ export const OverleafStudio: React.FC<{ compact?: boolean }> = ({ compact = fals
             value={activeFile.content}
             onChange={(e) => updateActiveContent(e.target.value)}
             spellCheck={false}
-            className={`flex-1 w-full p-5 font-mono text-xs sm:text-[13px] leading-relaxed outline-none resize-none ${
-              isLight ? 'bg-white text-slate-800' : 'bg-[#0d1018] text-indigo-100'
+            style={{ fontSize: `${editorFontSize}px` }}
+            className={`flex-1 w-full p-6 sm:p-8 font-mono leading-[1.75] outline-none resize-none ${
+              isLight ? 'paper-texture-light text-slate-800' : 'paper-texture-dark text-indigo-100'
             }`}
             placeholder="Write LaTeX source code here..."
           />
+
+          {/* Comfortable Writing Status Bar */}
+          <div className={`px-4 py-1.5 border-t flex items-center justify-between text-[11px] ${isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-black/30 border-white/10 text-slate-400'}`}>
+            <div className="flex items-center space-x-3 font-mono">
+              <span>{activeFile.content.split(/\s+/).filter(Boolean).length} words</span>
+              <span>{activeFile.content.split('\n').length} lines</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-[10px] uppercase tracking-wider opacity-75">Paper:</span>
+              {(['ivory', 'white', 'sepia'] as const).map(tone => (
+                <button
+                  key={tone}
+                  onClick={() => setPaperTone(tone)}
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold capitalize ${
+                    paperTone === tone ? 'bg-blue-600 text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {tone}
+                </button>
+              ))}
+              <span className="opacity-30">|</span>
+              {([13, 14, 16] as const).map(sz => (
+                <button
+                  key={sz}
+                  onClick={() => setEditorFontSize(sz)}
+                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
+                    editorFontSize === sz ? 'bg-blue-600 text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {sz}px
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* 3. RIGHT: LIVE TYPESET PDF PREVIEW */}
-        <div className={`flex-1 overflow-y-auto p-4 sm:p-8 ${isLight ? 'bg-slate-200/70' : 'bg-[#121520]'}`}>
-          <div className="max-w-2xl mx-auto bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-8 sm:p-12 latex-paper-page space-y-5 min-h-[760px]">
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-8 ${isLight ? 'bg-slate-200/75' : 'bg-[#0e1018]'}`}>
+          <div
+            className={`max-w-2xl mx-auto text-slate-900 rounded-xl p-8 sm:p-12 latex-paper-page space-y-5 min-h-[760px] ${
+              paperTone === 'sepia'
+                ? 'paper-texture-sepia'
+                : paperTone === 'ivory'
+                ? 'paper-texture-light'
+                : 'bg-white shadow-2xl border border-slate-200'
+            }`}
+          >
             {/* Document Header */}
             <div className="text-center border-b border-slate-200 pb-6 space-y-2">
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-950 leading-tight">

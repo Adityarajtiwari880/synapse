@@ -468,7 +468,29 @@ Return JSON matching this format:
         }
       }
     } catch {
-      // Seamless fallback to On-Device Grounded RAG
+      // Secondary free GET fallback if POST endpoint is busy
+      try {
+        const passages = extractPassages(doc).slice(0, 3);
+        const excerpt = passages.map(p => `[p.${p.pageNumber}] ${p.text.slice(0, 250)}`).join(' ');
+        const prompt = encodeURIComponent(
+          `Answer concisely based on "${doc.title}" (${excerpt}): ${query}`
+        );
+        const getRes = await fetch(`https://text.pollinations.ai/${prompt}`);
+        if (getRes.ok) {
+          const text = (await getRes.text()).trim();
+          if (text.length > 20) {
+            return {
+              answer: text,
+              citations: passages[0] ? [{ docTitle: doc.title, page: passages[0].pageNumber, quote: passages[0].text.slice(0, 160) }] : [],
+              suggestedCards: [{ title: `AI Insight · ${doc.title.slice(0, 18)}`, content: text.slice(0, 180), type: 'claim', pageNumber: passages[0]?.pageNumber || 1 }],
+              followUps: ['Summarize key equations', 'Extract main limitations'],
+              sourceProvider: 'Synapse Free Cloud AI'
+            };
+          }
+        }
+      } catch {
+        // Seamless fallback to On-Device Grounded RAG
+      }
     }
   }
 

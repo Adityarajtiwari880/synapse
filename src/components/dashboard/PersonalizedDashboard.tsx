@@ -291,9 +291,9 @@ export const PersonalizedDashboard: React.FC = () => {
         onChange={handleFileUpload}
       />
 
-      {/* Toast Notification */}
+      {/* Toast Notification (Top-Right Portal Layer) */}
       {uploadToast && (
-        <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-xl flex items-center space-x-2 animate-spring-in">
+        <div className="fixed top-16 right-6 z-[120] px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-2xl flex items-center space-x-2 animate-spring-in">
           <CheckCircle2 className="w-4 h-4" />
           <span>{uploadToast}</span>
         </div>

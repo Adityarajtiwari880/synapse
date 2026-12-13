@@ -556,17 +556,50 @@ html.light .ios-glass-input:focus {
    IPAD & TABLET TOUCH & HARDWARE ACCELERATION OPTIMIZATIONS
    ========================================================================== */
 
-/* GPU Hardware Acceleration for Liquid Glass Layers */
-.ios-glass,
-.ios-glass-card,
+/* Lightweight GPU Layering without trapping child dropdown z-index */
 .ios-glass-btn,
 .ios-glass-btn-primary,
-.ios-glass-pill,
-.glass-panel {
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
+.ios-glass-pill {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+/* ==========================================================================
+   AUTHENTIC PAPER TEXTURE SURFACES (PDF & WRITING SPACE)
+   ========================================================================== */
+.paper-texture-light {
+  background-color: #fcfbf8 !important;
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.025) 1px, transparent 0),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(246, 243, 235, 0.5) 100%) !important;
+  background-size: 16px 16px, 100% 100%;
+  box-shadow:
+    0 20px 50px -15px rgba(15, 23, 42, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 1px rgba(214, 211, 200, 0.65) !important;
+}
+
+.paper-texture-sepia {
+  background-color: #f6eedb !important;
+  background-image:
+    radial-gradient(rgba(92, 68, 34, 0.03) 1px, transparent 0),
+    linear-gradient(180deg, rgba(252, 246, 232, 0.6) 0%, rgba(240, 229, 202, 0.5) 100%) !important;
+  background-size: 16px 16px, 100% 100%;
+  color: #292116 !important;
+  box-shadow:
+    0 20px 50px -15px rgba(68, 48, 20, 0.18),
+    inset 0 0 0 1px rgba(180, 155, 110, 0.4) !important;
+}
+
+.paper-texture-dark {
+  background-color: #141722 !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 0),
+    linear-gradient(180deg, rgba(26, 30, 44, 0.75) 0%, rgba(17, 20, 30, 0.9) 100%) !important;
+  background-size: 16px 16px, 100% 100%;
+  box-shadow:
+    0 24px 60px -15px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09) !important;
 }
 
 /* iPadOS Touch & Tap Responsiveness */

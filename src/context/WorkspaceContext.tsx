@@ -135,13 +135,63 @@ interface WorkspaceContextType {
 const NULL_DOC: DocumentItem = {
   id: 'starter-doc',
   title: 'Attention Is All You Need',
-  authors: 'Vaswani, Shazeer, Parmar, Uszkoreit, et al.',
+  authors: 'Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin',
   year: 2017,
-  pages: 11,
+  pages: 4,
   highlightsCount: 2,
   fileSize: '1.4 MB',
   fileType: 'pdf',
-  ingestStatus: 'ready'
+  visibility: 'private',
+  ingestStatus: 'ready',
+  abstract:
+    'The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.',
+  docContent:
+    'We propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output.',
+  parsedPdf: {
+    title: 'Attention Is All You Need',
+    totalPages: 4,
+    fileSize: '1.4 MB',
+    fullText:
+      'The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose the Transformer, based solely on attention mechanisms. Scaled Dot-Product Attention computes softmax(QK^T / sqrt(d_k))V. Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions. Total computational cost is similar to single-head attention with full dimensionality.',
+    pages: [
+      {
+        pageNumber: 1,
+        text: 'Abstract & Introduction: The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train.',
+        lines: [
+          'Abstract: The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.',
+          'We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.',
+          'Experiments on WMT 2014 English-to-German translation achieve 28.4 BLEU, improving over existing best results by over 2 BLEU.'
+        ]
+      },
+      {
+        pageNumber: 2,
+        text: 'Background: The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU, ByteNet and ConvS2S. In the Transformer, this is reduced to a constant number of operations $\\mathcal{O}(1)$, albeit at the cost of reduced effective resolution due to averaging attention-weighted positions.',
+        lines: [
+          'Reducing sequential computation forms the foundation of modern sequence architectures.',
+          'In the Transformer, sequential operations are reduced to a constant $\\mathcal{O}(1)$ path length between any two positions.',
+          'Self-attention connects all positions with a constant number of sequentially executed operations.'
+        ]
+      },
+      {
+        pageNumber: 3,
+        text: 'Scaled Dot-Product Attention: We compute the matrix of outputs as $\\text{Attention}(Q,K,V) = \\text{softmax}(\\frac{QK^T}{\\sqrt{d_k}})V$. For large values of $d_k$, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients. Scaling by $\\frac{1}{\\sqrt{d_k}}$ counteracts this.',
+        lines: [
+          'Scaled Dot-Product Attention: $\\text{Attention}(Q,K,V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$',
+          'We suspect that for large values of $d_k$, dot products grow large in magnitude, pushing softmax into regions with tiny gradients.',
+          'To counteract this effect, we scale the dot products by $\\frac{1}{\\sqrt{d_k}}$.'
+        ]
+      },
+      {
+        pageNumber: 4,
+        text: 'Multi-Head Attention: Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions. With $h = 8$ parallel attention layers, the reduced dimension of each head means total computational cost is similar to single-head attention with full dimensionality. Complexity per layer is $\\mathcal{O}(n^2 \\cdot d)$ with $\\mathcal{O}(1)$ sequential operations.',
+        lines: [
+          'Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.',
+          'Total computational cost is similar to single-head attention with full dimensionality, enabling high parallel training throughput.',
+          'Self-attention complexity per layer is $\\mathcal{O}(n^2 \\cdot d)$ with $\\mathcal{O}(1)$ maximum path length.'
+        ]
+      }
+    ]
+  }
 };
 
 const STARTER_NODES: CanvasNode[] = [

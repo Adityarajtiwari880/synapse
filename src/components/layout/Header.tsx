@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="h-14 w-full ios-glass z-40 px-3 sm:px-4 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] flex items-center justify-between border-b border-white/10 shrink-0 select-none overflow-hidden">
+      <header className="h-14 w-full ios-glass relative z-[90] px-3 sm:px-4 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] flex items-center justify-between border-b border-white/10 shrink-0 select-none">
         {/* Left: Brand & Segmented View Controls */}
         <div className="flex items-center space-x-2 sm:space-x-3 shrink-0 min-w-0">
           <div
@@ -304,7 +304,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
             {isNotifOpen && (
-              <div className="absolute right-0 top-full mt-2 w-72 ios-glass border border-white/20 p-2.5 rounded-2xl shadow-2xl z-50 space-y-2 animate-spring-in">
+              <div className="fixed right-4 top-16 w-80 ios-glass border border-white/20 p-3 rounded-2xl shadow-2xl z-[120] space-y-2 animate-spring-in">
                 <div className="flex items-center justify-between text-[11px] font-bold px-1">
                   <span>Activity &amp; Collaborators</span>
                   <button onClick={() => setIsNotifOpen(false)} className="text-slate-400 hover:text-white text-[10px]">

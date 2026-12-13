@@ -1518,10 +1518,12 @@ export const DocumentReader: React.FC = () => {
             {selectedDoc.parsedPdf.pages.map(page => (
               <div
                 key={page.pageNumber}
-                className={`w-full rounded-2xl overflow-hidden relative group select-text transition-all duration-300 ${
+                className={`w-full rounded-2xl overflow-hidden relative group select-text transition-colors duration-200 ${
                   appSettings.theme === 'light'
-                    ? 'paper-sheet-light bg-white border border-slate-300/80 shadow-xl'
-                    : 'paper-sheet-dark bg-[#111420] border border-white/20 shadow-2xl'
+                    ? 'paper-sheet-light paper-texture-light'
+                    : appSettings.theme === 'sepia'
+                    ? 'paper-texture-sepia'
+                    : 'paper-sheet-dark paper-texture-dark'
                 }`}
               >
                 {/* Page Badge */}
@@ -1797,10 +1799,12 @@ export const DocumentReader: React.FC = () => {
         ) : selectedDoc.docHtml ? (
           /* 2. WORD DOCUMENT ORIGINAL FORMAT VIEW (.docx, .doc) */
           <div
-            className={`w-full max-w-2xl rounded-2xl p-8 sm:p-12 transition-all origin-top z-10 select-text zoom-viewport-sheet will-change-transform ${
+            className={`w-full max-w-2xl rounded-2xl p-8 sm:p-12 transition-transform origin-top z-10 select-text zoom-viewport-sheet ${
               appSettings.theme === 'light'
-                ? 'paper-sheet-light bg-white border border-slate-300/80 text-slate-800'
-                : 'paper-sheet-dark ' + getPaperBackground()
+                ? 'paper-sheet-light paper-texture-light text-slate-800'
+                : appSettings.theme === 'sepia'
+                ? 'paper-texture-sepia'
+                : 'paper-sheet-dark paper-texture-dark'
             } pdf-filter-${appSettings.pdfColorFilter || 'normal'}`}
             style={{ transform: `scale(${readerZoom / 100})` }}
           >
@@ -1827,10 +1831,12 @@ export const DocumentReader: React.FC = () => {
         ) : (
           /* 3. PAPER SHEET VIEW WITH LIQUIDTEXT SQUEEZE ACCORDIONS */
           <div
-            className={`w-full max-w-xl rounded-2xl p-8 md:p-10 transition-all origin-top z-10 space-y-6 font-serif select-text zoom-viewport-sheet will-change-transform ${
+            className={`w-full max-w-xl rounded-2xl p-8 md:p-10 transition-transform origin-top z-10 space-y-6 font-serif select-text zoom-viewport-sheet ${
               appSettings.theme === 'light'
-                ? 'paper-sheet-light bg-white border border-slate-300/80 text-slate-900'
-                : 'paper-sheet-dark ' + getPaperBackground()
+                ? 'paper-sheet-light paper-texture-light text-slate-900'
+                : appSettings.theme === 'sepia'
+                ? 'paper-texture-sepia'
+                : 'paper-sheet-dark paper-texture-dark'
             } ${getFontSizeClass()} pdf-filter-${appSettings.pdfColorFilter || 'normal'}`}
             style={{ transform: `scale(${readerZoom / 100})` }}
           >
@@ -2120,9 +2126,9 @@ export const DocumentReader: React.FC = () => {
           </div>
         )}
 
-        {/* AI EXPLANATION TOAST */}
+        {/* AI EXPLANATION TOAST (Top-Right Portal Layer — Never hides behind writing space) */}
         {aiExplainToast && (
-          <div className="fixed bottom-20 left-6 z-50 max-w-md ios-glass border border-emerald-500/40 p-4 rounded-2xl shadow-2xl text-xs space-y-1.5 animate-spring-in">
+          <div className="fixed top-16 right-6 z-[120] max-w-md ios-glass border border-emerald-500/40 p-4 rounded-2xl shadow-2xl text-xs space-y-1.5 animate-spring-in">
             <div className="flex items-center justify-between font-bold text-emerald-400">
               <span className="flex items-center space-x-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -2136,9 +2142,9 @@ export const DocumentReader: React.FC = () => {
           </div>
         )}
 
-        {/* NOTIFICATION TOAST */}
+        {/* NOTIFICATION TOAST (Top-Right Portal Layer) */}
         {snipToast && (
-          <div className="fixed bottom-8 left-1/3 z-50 px-4 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center space-x-2 animate-bounce">
+          <div className="fixed top-16 right-6 z-[120] px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-2xl flex items-center space-x-2 animate-spring-in">
             <CheckCircle2 className="w-4 h-4 text-white" />
             <span>{snipToast}</span>
           </div>
